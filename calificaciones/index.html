@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis Calificaciones</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:search" content="Seguimiento de oposiciones por municipio para dos personas: cuántas pruebas tiene cada proceso, cuánto vale cada una, notas, puesto, si hay plaza o bolsa y las llamadas recibidas. Se guardan las bases en PDF para buscar en ellas y se busca vuestro nombre en las listas de notas. Se descarga un Excel por municipio y uno global. Fichas tipo tablón de anuncios con sellos de aprobado y bolsa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y práctico, como una carpeta bien llevada; frases cortas, botones grandes.
+   IDEA: el tablón de anuncios del ayuntamiento: cada municipio es un anuncio y vuestro resultado, un sello.
+   PICTURE: arriba, dos marcadores grandes (Majo y Marga) con plazas, bolsas y llamadas.
+   COLOUR and TYPE: blanco papel, tinta azul oficial #1f3a7a, acento coral para llamadas; Public Sans.
+   LAYOUT: banda azul a todo lo ancho, marcadores, botón de añadir, anuncios en rejilla; en el móvil todo en una columna. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1626);--panel:light-dark(#f3f6fc,#18223a);--ink:light-dark(#152036,#e8edf7);--soft:light-dark(#5b6782,#9fb0cf);
+  --azul:light-dark(#1f3a7a,#8fb0ff);--banda:#1f3a7a;--line:light-dark(#d9e0ee,#2a3756);--coral:light-dark(#d9482f,#ff8a73);
+  --ok:light-dark(#17744a,#6fdca6);--okb:light-dark(#e3f5ec,#123526);--bol:light-dark(#8a6100,#ffd36a);--bolb:light-dark(#fff4d6,#3a2f10);
+  --no:light-dark(#a3261c,#ff9a8f);--nob:light-dark(#fde6e3,#3d1a17);--pro:light-dark(#1f3a7a,#a9c2ff);--prob:light-dark(#e6ecfa,#1d2a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{background:var(--banda);color:#fff;padding:18px max(4vw,16px) 22px}
+.top{max-width:1180px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:800;flex:1 1 260px;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(4vw,16px) 60px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:2px solid var(--azul);background:var(--azul);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.l{background:transparent;color:var(--azul)}.band .btn.l{border-color:#fff;color:#fff}
+.btn.big{font-size:18px;padding:14px 24px}.btn.s{min-height:36px;padding:5px 10px;font-size:14px}
+.btn.del{border-color:var(--no);color:var(--no);background:transparent}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select,textarea{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+input[type=number]{width:96px}
+.marc{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:-8px 0 18px}
+.mc{background:var(--panel);border-radius:16px;padding:16px 18px}
+.mc h2{margin:0 0 8px;font-size:24px}
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
+.nums b{display:block;font-size:clamp(24px,5vw,34px);line-height:1.1}
+.nums span{font-size:13px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin-top:16px}
+.anuncio{border:1px solid var(--line);border-top:6px solid var(--azul);border-radius:12px;padding:14px 16px;cursor:pointer;background:var(--bg)}
+.anuncio:hover{box-shadow:0 4px 18px light-dark(#1f3a7a22,#0008)}
+.anuncio h3{margin:0;font-size:20px}
+.sub{color:var(--soft);font-size:14px}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sello{display:inline-block;padding:3px 10px;border:2px solid currentColor;border-radius:7px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.02em;transform:rotate(-2deg)}
+.e-plaza{color:var(--ok);background:var(--okb)}.e-bolsa{color:var(--bol);background:var(--bolb)}.e-no{color:var(--no);background:var(--nob)}.e-pro{color:var(--pro);background:var(--prob)}.e-falta{color:var(--ok);background:var(--okb)}
+.caja{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.caja h2{margin:0 0 4px;font-size:clamp(24px,4vw,32px);line-height:1.1}.caja h3{margin:0 0 8px;font-size:19px}
+.claude{background:var(--panel);border-left:4px solid var(--azul);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin-top:8px}
+.pers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.prueba{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 96px minmax(0,1.1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.prueba select,.prueba input[type=date]{width:100%}
+.llam{border-top:1px dashed var(--line);padding:8px 0}
+.tabla{width:100%;border-collapse:collapse}.tabla td,.tabla th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.tabla th{font-size:13px;color:var(--soft)}
+.vacio{text-align:center;padding:36px 10px;color:var(--soft)}
+#dlg{position:fixed;inset:0;background:#0b1430aa;display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+#dlg.on{display:flex}
+#dlgc{background:var(--bg);border-radius:18px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto}
+.preg{font-size:clamp(22px,4vw,28px);font-weight:800;color:var(--azul);margin:4px 0 14px;line-height:1.15}
+.ops{display:flex;gap:10px;flex-wrap:wrap}
+.op{min-height:54px;font-size:18px;padding:10px 22px;border-radius:12px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.op.on{border-color:var(--azul);background:var(--prob);color:var(--azul)}
+.pie{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+#dlgc input:not([type]),#dlgc input[type=text]{width:100%;font-size:19px}
+#aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:10;max-width:92vw}
+.gira{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--azul);border-radius:50%;animation:g 1s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes g{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.gira{animation:none}}
+@media(max-width:600px){.prueba{grid-template-columns:1fr 1fr}.prueba>:first-child{grid-column:1/-1;font-weight:600}.nums span{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="top">
+  <h1 data-a="inicio">📋 Nuestras oposiciones</h1>
+  <button class="btn l" data-a="excelGlobal">📊 Excel global</button>
+  <button class="btn l" data-a="nombres">⚙ Nuestros nombres</button>
+  <button class="btn l" data-a="copia">💾 Copia</button>
+</div></div>
+<div class="wrap" id="main"><div class="vacio"><span class="gira"></span>Cargando…</div></div>
+<div id="dlg"><div id="dlgc"></div></div>
+<div id="aviso" role="status"></div>
+<script>
+{
+const P = ["Majo", "Marga"], ORD = ["1.ª", "2.ª", "3.ª"];
+const RES = ["Pendiente", "Aprobada", "Suspendida", "No presentada"];
+const RESP = ["Pendiente de contestar", "Aceptada (he ido)", "Rechazada: trabajando en otro sitio", "Rechazada: otro motivo", "No me localizaron"];
+const PARA = ["Plaza", "Interinidad", "Sustitución / bolsa", "Otro"];
+const ESTADOS = ["Aprobada con plaza", "En bolsa", "En proceso", "No aprobada"];
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", PDFW = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const XLSXJS = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fes = f => f ? String(f).split("-").reverse().join("/") : "";
+const num = v => v === "" || v == null ? null : (isNaN(Number(String(v).replace(",", "."))) ? null : Number(String(v).replace(",", ".")));
+const n3 = n => n == null ? "—" : Number(n).toLocaleString("es-ES", {maximumFractionDigits: 3});
+const copia = o => JSON.parse(JSON.stringify(o));
+
+
+const M = {};                     // municipios por id
+let nombres = {Majo: "", Marga: ""}, cargado = false, pendiente = false;
+
+// ---------- cálculos ----------
+const presentes = m => P.filter(p => m.personas?.[p]?.presenta);
+function estado(m, p, sinManual) {
+  const d = m.personas[p];
+  if (d.estado && !sinManual) return d.estado;
+  const r = m.pruebas.map((_, i) => d.pruebas[i]?.res || "Pendiente");
+  if (r.some(x => x === "Suspendida" || x === "No presentada")) return "No aprobada";
+  if (!r.length || r.includes("Pendiente")) return "En proceso";
+  if (d.puesto && m.plazas) return Number(d.puesto) <= Number(m.plazas) ? "Aprobada con plaza" : "En bolsa";
+  return "Aprobada (falta el puesto)";
+}
+function notaFinal(m, p) {
+  const d = m.personas[p];
+  if (d.notaFinal !== "" && d.notaFinal != null) return Number(d.notaFinal);
+  const partes = m.pruebas.map((x, i) => [d.pruebas[i]?.nota, x.valor]);
+  if (m.meritos?.hay) partes.push([d.meritos, m.meritos.valor]);
+  if (!partes.length || partes.some(([n]) => n == null || n === "")) return null;
+  const r = partes.every(([, v]) => v != null && v !== "") ? partes.reduce((a, [n, v]) => a + n * v / 100, 0) : partes.reduce((a, [n]) => a + Number(n), 0);
+  return Math.round(r * 1000) / 1000;
+}
+const cls = e => ({"Aprobada con plaza": "e-plaza", "En bolsa": "e-bolsa", "No aprobada": "e-no", "Aprobada (falta el puesto)": "e-falta"}[e] || "e-pro");
+const sello = e => `<span class="sello ${cls(e)}">${esc(e)}</span>`;
+const lista = () => Object.values(M).sort((a, b) => (b.creado || "").localeCompare(a.creado || "") || b.id.localeCompare(a.id));
+
+// ---------- guardar en este navegador ----------
+const CLAVE = "mis_calificaciones_v1";
+const tiempos = {};
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify({municipios: M, nombres})); }
+  catch (e) { aviso("⚠ No se ha podido guardar (¿bases demasiado largas?). Haced una copia y borrad algún PDF de bases."); }
+}
+let tAviso;
+function aviso(t) { const a = $("#aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(tAviso); tAviso = setTimeout(() => a.style.display = "none", 4000); }
+
+// ---------- pantallas ----------
+function pintar() {
+  if (!cargado) return;
+  if (document.activeElement?.closest?.("#main") && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { pendiente = true; return; }
+  pendiente = false;
+  const id = location.hash.slice(1);
+  M[id] ? ficha(M[id]) : inicio();
+}
+function marcador(p) {
+  const ms = lista().filter(m => presentes(m).includes(p)), c = e => ms.filter(m => estado(m, p) === e).length;
+  const ll = ms.reduce((a, m) => a + (m.personas[p].llamadas || []).length, 0);
+  return `<div class="mc"><h2>${p}</h2><div class="nums">
+    <div><b style="color:var(--ok)">${c("Aprobada con plaza")}</b><span>con plaza</span></div>
+    <div><b style="color:var(--bol)">${c("En bolsa")}</b><span>en bolsa</span></div>
+    <div><b style="color:var(--pro)">${c("En proceso") + c("Aprobada (falta el puesto)")}</b><span>en proceso</span></div>
+    <div><b style="color:var(--no)">${c("No aprobada")}</b><span>no aprobadas</span></div>
+    <div><b style="color:var(--coral)">${ll}</b><span>llamadas</span></div></div></div>`;
+}
+function inicio() {
+  const ms = lista();
+  $("#main").innerHTML = `<div class="marc">${P.map(marcador).join("")}</div>
+    <button class="btn big" data-a="nuevo">➕ Añadir municipio</button>
+    ${ms.length ? `<div class="grid">${ms.map(m => `<div class="anuncio" data-a="abrir" data-id="${esc(m.id)}" tabindex="0">
+      <h3>${esc(m.nombre)}</h3>
+      <div class="sub">${esc(m.puesto)} · ${m.pruebas.length} prueba${m.pruebas.length === 1 ? "" : "s"}${m.meritos?.hay ? " + méritos" : ""}${m.plazas ? " · " + esc(m.plazas) + " plazas" : ""}</div>
+      ${presentes(m).map(p => { const d = m.personas[p], n = (d.llamadas || []).length;
+        return `<div class="fila" style="margin-top:10px"><b style="width:62px">${p}</b>${sello(estado(m, p))}${d.puesto ? `<span class="sub">puesto ${esc(d.puesto)}</span>` : ""}${n ? `<span class="sub">📞 ${n}</span>` : ""}</div>`; }).join("")}
+    </div>`).join("")}</div>`
+    : `<div class="vacio">Todavía no hay municipios.<br>Pulsa <b>➕ Añadir municipio</b> y la app os irá preguntando.</div>`}`;
+}
+
+function ficha(m) {
+  const L = m.listas || [];
+  $("#main").innerHTML = `
+  <div class="fila" style="margin-bottom:12px"><button class="btn l" data-a="inicio">← Todos los municipios</button></div>
+  <div class="caja">
+    <div class="fila"><div style="flex:1 1 240px"><h2>${esc(m.nombre)}</h2><div class="sub">${esc(m.puesto)} · ${m.plazas ? esc(m.plazas) + " plazas" : "plazas sin saber"}${m.bolsa ? " · Bolsa: " + esc(m.bolsa) : ""}</div></div>
+      <button class="btn l" data-a="editar">✏ Cambiar datos</button>
+      <button class="btn l" data-a="excelMuni">📊 Su Excel</button>
+      <span id="borrarM"><button class="btn del" data-a="borrarM">🗑 Borrar</button></span></div>
+    <table class="tabla" style="margin-top:10px"><tr><th>Prueba</th><th>Vale</th><th>Según las bases</th></tr>
+      ${m.pruebas.map(x => `<tr><td><b>${esc(x.nombre)}</b></td><td style="white-space:nowrap">${x.valor != null ? esc(x.valor) + " %" : "—"}</td><td class="sub">${esc(x.detalle)}</td></tr>`).join("")}
+      <tr><td><b>Méritos</b></td><td style="white-space:nowrap">${m.meritos?.hay ? (m.meritos.valor != null ? esc(m.meritos.valor) + " %" : "sí") : "No hay"}</td><td class="sub">${esc(m.meritos?.detalle)}</td></tr></table>
+    ${m.formula ? `<p class="sub">Nota final: ${esc(m.formula)}</p>` : ""}
+  </div>
+
+  <div class="caja"><h3>📄 Bases</h3>
+    ${m.resumenBases ? `<div class="claude">${esc(m.resumenBases)}</div>` : `<p class="sub">Guardad el PDF de las bases para buscar en él. Las pruebas y lo que vale cada una se ponen con «✏ Cambiar datos».</p>`}
+    <div class="fila" style="margin-top:10px"><label class="btn">📄 Guardar PDF de las bases<input type="file" multiple accept=".pdf" hidden data-f="bases"></label></div>
+    <div id="zonaBases"></div>
+    <div class="fila" style="margin-top:14px"><input id="pregunta" style="flex:1 1 240px" placeholder="Buscar en las bases: méritos, bolsa, porcentaje…">
+      <button class="btn" data-a="preguntar" id="bPreg">Buscar</button></div>
+    <div id="respuesta"></div>
+    ${(m.preguntas || []).map(x => `<div style="margin-top:12px"><b>❓ ${esc(x.q)}</b> <span class="sub">${fes(x.fecha)}</span><div class="claude">${esc(x.r)}</div></div>`).join("")}
+  </div>
+
+  <div class="caja"><h3>📑 Listas de notas</h3>
+    <p class="sub">Cuando salga la lista de una prueba, subid el PDF: la app os busca por vuestro nombre y os enseña vuestra línea.</p>
+    ${m.pruebas.map((x, i) => `<div class="fila" style="margin-top:8px"><b style="min-width:140px">${esc(x.nombre)}</b>
+      <label class="btn l s">📄 ${L[i] ? "Cambiar" : "Subir"} lista<input type="file" multiple accept=".pdf" hidden data-f="lista" data-i="${i}"></label>
+      <span class="sub">${L[i] ? esc(L[i].archivo) : "sin lista"}</span></div>
+      <div id="lista${i}">${L[i]?.comentario ? `<div class="claude">${esc(L[i].comentario)}</div>` : ""}</div>`).join("")}
+  </div>
+  <div class="pers">${presentes(m).map(p => persona(m, p)).join("")}</div>`;
+}
+
+function persona(m, p) {
+  const d = m.personas[p], r = `personas.${p}`, e = estado(m, p);
+  return `<div class="caja"><div class="fila"><h2 style="flex:1">${p}</h2>${sello(e)}</div>
+    ${m.pruebas.map((x, i) => { const y = d.pruebas[i] || {};
+      return `<div class="prueba"><div>${esc(x.nombre)}${x.valor != null ? ` <span class="sub">(${esc(x.valor)} %)</span>` : ""}</div>
+        <select aria-label="Cómo fue" data-c="${r}.pruebas.${i}.res">${RES.map(o => `<option ${o === (y.res || "Pendiente") ? "selected" : ""}>${o}</option>`).join("")}</select>
+        <input type="number" step="any" placeholder="Nota" aria-label="Nota" value="${esc(y.nota ?? "")}" data-c="${r}.pruebas.${i}.nota" data-n="1">
+        <input type="date" aria-label="Fecha" value="${esc(y.fecha || "")}" data-c="${r}.pruebas.${i}.fecha"></div>`; }).join("")}
+    ${m.meritos?.hay ? `<div class="prueba"><div>Méritos${m.meritos.valor != null ? ` <span class="sub">(${esc(m.meritos.valor)} %)</span>` : ""}</div><div></div>
+      <input type="number" step="any" placeholder="Puntos" value="${esc(d.meritos ?? "")}" data-c="${r}.meritos" data-n="1"><div></div></div>` : ""}
+    <div class="fila" style="margin-top:12px;gap:14px"><span>Nota final: <b>${n3(notaFinal(m, p))}</b></span>
+      <label>Puesto <input type="number" value="${esc(d.puesto ?? "")}" data-c="${r}.puesto" data-n="1"></label>${m.plazas ? `<span class="sub">de ${esc(m.plazas)} plazas</span>` : ""}</div>
+    <div class="fila" style="margin-top:8px"><label class="sub">Cómo ha quedado
+      <select data-c="${r}.estado"><option value="">Automático (${esc(estado(m, p, true))})</option>${ESTADOS.map(o => `<option ${o === d.estado ? "selected" : ""}>${o}</option>`).join("")}</select></label></div>
+    <h3 style="margin-top:16px">📞 Llamadas (${(d.llamadas || []).length})</h3>
+    ${(d.llamadas || []).map((l, j) => `<div class="llam"><b>${fes(l.fecha)}</b> · ${esc(l.para)} · <span class="sello ${/Aceptada/.test(l.resp) ? "e-plaza" : /Rechazada/.test(l.resp) ? "e-no" : "e-bolsa"}" style="transform:none">${esc(l.resp)}</span>
+      ${l.obs ? `<div class="sub">${esc(l.obs)}</div>` : ""}
+      <div class="fila" style="margin-top:4px" id="ll-${p}-${j}"><button class="btn l s" data-a="llamada" data-p="${p}" data-j="${j}">Cambiar</button><button class="btn del s" data-a="borrarL" data-p="${p}" data-j="${j}">Borrar</button></div></div>`).join("")}
+    <div id="fl-${p}"></div>
+    <button class="btn l" style="margin-top:6px" data-a="llamada" data-p="${p}">📞 Apuntar llamada</button></div>`;
+}
+
+function formLlamada(p, j) {
+  const m = M[location.hash.slice(1)], d = m.personas[p], l = j != null ? d.llamadas[j] : {fecha: hoy(), para: PARA[2], resp: RESP[0], obs: ""};
+  $("#fl-" + p).innerHTML = `<div class="caja" style="background:var(--panel);margin-top:8px">
+    <p><b>¿Cuándo os llamaron?</b><br><input type="date" id="lf" value="${esc(l.fecha)}"></p>
+    <p><b>¿Para qué?</b><br><select id="lp">${PARA.map(o => `<option ${o === l.para ? "selected" : ""}>${o}</option>`).join("")}</select></p>
+    <p><b>¿Qué respondiste?</b><br><select id="lr">${RESP.map(o => `<option ${o === l.resp ? "selected" : ""}>${o}</option>`).join("")}</select></p>
+    <p><b>Notas</b><br><textarea id="lo" rows="2" style="width:100%" placeholder="Dónde estás trabajando, cuánto dura el contrato…">${esc(l.obs)}</textarea></p>
+    <div class="fila"><button class="btn" data-a="guardarL" data-p="${p}" data-j="${j ?? ""}">Guardar</button><button class="btn l" data-a="repintar">Cancelar</button></div></div>`;
+}
+
+// ---------- asistente paso a paso ----------
+let A = null;
+function nuevo() {
+  const personas = {};
+  P.forEach(p => personas[p] = {presenta: true, pruebas: [{}, {}, {}], meritos: null, notaFinal: "", puesto: null, estado: "", llamadas: []});
+  return {id: "m" + Date.now(), creado: hoy(), nombre: "", puesto: "", plazas: null, bolsa: "", formula: "", resumenBases: "",
+    pruebas: [], meritos: {hay: false, valor: null, detalle: ""}, personas, listas: [null, null, null], preguntas: []};
+}
+const PASOS = [
+  () => ({q: "¿Qué municipio es?", h: `<input id="v" value="${esc(A.nombre)}" placeholder="Por ejemplo: Gandia">`, ok: () => (A.nombre = $("#v").value.trim()) ? true : "Escribe el municipio"}),
+  () => ({q: "¿Para qué puesto?", h: `<input id="v" value="${esc(A.puesto)}" placeholder="Por ejemplo: Auxiliar administrativo">`, ok: () => (A.puesto = $("#v").value.trim()) ? true : "Escribe el puesto"}),
+  () => ({q: "¿Quién se presenta?", h: `<div class="ops">${P.map(p => `<button class="op ${A.personas[p].presenta ? "on" : ""}" data-a="togP" data-p="${p}">${A.personas[p].presenta ? "✓ " : ""}${p}</button>`).join("")}</div>`,
+          ok: () => P.some(p => A.personas[p].presenta) || "Marca al menos a una"}),
+  () => ({q: "¿Tenéis las bases?", h: `<p>Si tenéis el PDF de las bases, guardadlo aquí: luego podréis buscar en él («méritos», «bolsa», «%»…).</p>
+          <div class="ops"><label class="op">📄 Sí, guardar el PDF<input type="file" multiple accept=".pdf" hidden data-f="basesA"></label>
+          <button class="op" data-a="sinBases">Seguir →</button></div><div id="zonaA" style="margin-top:12px"></div>`, sinSig: true}),
+  () => ({q: "¿Cuántas pruebas (exámenes) tiene?", h: `${A.resumenBases ? `<div class="claude" style="margin-bottom:12px">${esc(A.resumenBases)}</div>` : ""}
+          <div class="ops">${[1, 2, 3].map(n => `<button class="op ${A.pruebas.length === n ? "on" : ""}" data-a="numP" data-n="${n}">${n}</button>`).join("")}</div><p class="sub">Los méritos se preguntan al final.</p>`,
+          ok: () => A.pruebas.length > 0 || "Elige cuántas"}),
+  () => ({q: "¿Cuánto vale cada prueba según las bases?", h: `<p class="sub">El porcentaje sobre la nota final. Si no lo sabéis, dejadlo vacío.</p>
+          ${A.pruebas.map((x, i) => `<div class="fila" style="margin-bottom:8px"><input id="pn${i}" value="${esc(x.nombre)}" style="flex:1 1 200px"><span><input type="number" step="any" id="pv${i}" value="${esc(x.valor ?? "")}"> %</span></div>
+          ${x.detalle ? `<p class="sub" style="margin-top:-4px">${esc(x.detalle)}</p>` : ""}`).join("")}`,
+          ok: () => { A.pruebas.forEach((x, i) => { x.nombre = $("#pn" + i).value.trim() || `${ORD[i]} prueba`; x.valor = num($("#pv" + i).value); }); return true; }}),
+  () => ({q: "¿Hay méritos (concurso)?", h: `<div class="ops"><button class="op ${A.meritos.hay ? "on" : ""}" data-a="mer" data-n="1">Sí</button><button class="op ${A.meritos.hay ? "" : "on"}" data-a="mer" data-n="0">No</button></div>
+          ${A.meritos.hay ? `<p>¿Cuánto valen sobre la nota final? <input type="number" step="any" id="mv" value="${esc(A.meritos.valor ?? "")}"> %</p>${A.meritos.detalle ? `<p class="sub">${esc(A.meritos.detalle)}</p>` : ""}` : ""}`,
+          ok: () => { if (A.meritos.hay) A.meritos.valor = num($("#mv").value); return true; }}),
+  () => ({q: "¿Cuántas plazas hay?", h: `<input type="number" id="v" value="${esc(A.plazas ?? "")}" style="width:150px;font-size:19px">
+          <p class="sub">Sirve para saber si tenéis plaza o quedáis en bolsa. Si no lo sabéis, dejadlo vacío.</p>${A.bolsa ? `<p class="sub">Bolsa: ${esc(A.bolsa)}</p>` : ""}`,
+          ok: () => { A.plazas = num($("#v").value); return true; }, fin: true}),
+];
+function abrirA(m, paso = 0) { A = m ? copia(m) : nuevo(); A._nuevo = !m; A._p = paso; $("#dlg").classList.add("on"); pasoA(); }
+function cerrarDlg() { $("#dlg").classList.remove("on"); A = null; pintar(); }
+function pasoA() {
+  const s = PASOS[A._p]();
+  $("#dlgc").innerHTML = `<div class="sub">${A._nuevo ? "Nuevo municipio" : esc(A.nombre)} · paso ${A._p + 1} de ${PASOS.length}</div>
+    <div class="preg">${s.q}</div>${s.h}
+    <div class="pie"><button class="btn l" data-a="${A._p ? "atras" : "cerrar"}">${A._p ? "← Atrás" : "Cancelar"}</button>
+    ${s.sinSig ? "" : `<button class="btn big" data-a="sig">${s.fin ? "✓ Terminar" : "Siguiente →"}</button>`}</div>`;
+  $("#dlgc #v")?.focus();
+}
+function guardarA() { const m = copia(A); delete m._nuevo; delete m._p; M[m.id] = m; guardar(m); }
+function sigA() {
+  const s = PASOS[A._p](), r = s.ok ? s.ok() : true;
+  if (r !== true) return aviso(r);
+  if (A._p === 2) guardarA();
+  if (s.fin) { guardarA(); const id = A.id; cerrarDlg(); location.hash = id; pintar(); scrollTo(0, 0); return; }
+  A._p++; pasoA();
+}
+
+// ---------- leer archivos (PDF con texto, PDF escaneado o fotos) ----------
+function script(src) { return new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("No se ha podido cargar el lector")); document.head.append(s); }); }
+async function pdfjs() { if (!window.pdfjsLib) { await script(PDFJS); await script(PDFW); } window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFW; return window.pdfjsLib; }
+async function preparar(files, info) {
+  let texto = "", escaneadas = 0;
+  for (const f of files) {
+    if (!(/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name))) { escaneadas++; continue; }
+    const lib = await pdfjs(), doc = await lib.getDocument({data: await f.arrayBuffer()}).promise;
+    for (let i = 1; i <= doc.numPages; i++) {
+      info(`Leyendo ${f.name}: página ${i} de ${doc.numPages}…`);
+      const pg = await doc.getPage(i), tc = await pg.getTextContent();
+      const t = tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("");
+      if (t.replace(/\s/g, "").length > 80) texto += `\n--- ${f.name}, página ${i} ---\n${t}`; else escaneadas++;
+    }
+  }
+  if (!texto.trim()) throw new Error("No se puede leer el texto: son fotos o un PDF escaneado. Aquí solo se leen PDF con texto; apuntad los datos a mano.");
+  return {texto, escaneadas};
+}
+const sinAcentos = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function buscarEn(texto, patrones, contexto = true) {
+  const lineas = texto.split(/\n/).map(l => l.trim()).filter(Boolean);
+  return lineas.map((l, i) => [l, i]).filter(([l]) => patrones.every(p => sinAcentos(l).includes(p)))
+    .map(([l, i]) => contexto ? [lineas[i - 1], l, lineas[i + 1]].filter(Boolean).join("  ·  ") : l);
+}
+const girando = t => `<div class="claude"><span class="gira"></span>${esc(t)}</div>`;
+const error = e => e?.message || "Algo ha fallado. Probad otra vez.";
+
+async function leerBases(files, m, zona) {
+  const {texto, escaneadas} = await preparar(files, t => zona.innerHTML = girando(t));
+  m.basesTexto = ((m.basesTexto || "") + texto).slice(0, 400000);
+  m.resumenBases = `Bases guardadas (${m.basesTexto.length.toLocaleString("es-ES")} letras). Usad el buscador de abajo.${escaneadas ? ` ${escaneadas} páginas eran fotos y no se han podido leer.` : ""}`;
+}
+async function subirBases(files, enAsis) {
+  const zona = enAsis ? $("#zonaA") : $("#zonaBases"), m = enAsis ? A : M[location.hash.slice(1)];
+  try { await leerBases(files, m, zona); if (enAsis) { A._p = 4; pasoA(); } else { guardar(m); pintar(); } }
+  catch (e) { zona.innerHTML = `<div class="claude">⚠ ${esc(error(e))}</div>`; }
+}
+async function preguntar() {
+  const m = actual(), q = sinAcentos($("#pregunta").value.trim()); if (!q) return;
+  if (!m.basesTexto) { $("#respuesta").innerHTML = `<div class="claude">Primero guardad el PDF de las bases.</div>`; return; }
+  const r = buscarEn(m.basesTexto, q.split(/\s+/));
+  $("#respuesta").innerHTML = r.length ? r.slice(0, 20).map(x => `<div class="claude">${esc(x)}</div>`).join("") + (r.length > 20 ? `<p class="sub">…y ${r.length - 20} más. Afinad la búsqueda.</p>` : "")
+    : `<div class="claude">No aparece «${esc(q)}» en las bases guardadas.</div>`;
+}
+async function subirLista(files, i) {
+  const m = actual(), zona = $("#lista" + i), quien = presentes(m);
+  if (quien.some(p => !nombres[p])) { aviso("Primero decid cómo salís en los PDF (⚙ Nuestros nombres)."); return dlgNombres(); }
+  try {
+    const {texto} = await preparar(files, t => zona.innerHTML = girando(t));
+    const partes = quien.map(p => {
+      const pats = nombres[p].split(/[·|;]/).map(s => sinAcentos(s).replace(/,/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+      const r = [...new Set(pats.flatMap(pt => buscarEn(texto, pt.split(" "), false)))];
+      return `${p}: ${r.length ? r.slice(0, 3).join("\n   ") : "no aparece con «" + nombres[p] + "»"}`;
+    });
+    m.listas = m.listas || [null, null, null];
+    m.listas[i] = {archivo: [...files].map(f => f.name).join(", "), comentario: "Lo que pone en la lista (apuntad la nota y el puesto abajo):\n" + partes.join("\n")};
+    guardar(m); pintar();
+  } catch (e) { zona.innerHTML = `<div class="claude">⚠ ${esc(error(e))}</div>`; }
+}
+
+// ---------- Excel ----------
+const celdaP = y => !y ? "" : `${y.res || "Pendiente"}${y.nota != null && y.nota !== "" ? ` (${n3(y.nota)})` : ""}${y.fecha ? " " + fes(y.fecha) : ""}`;
+const ultima = d => [...(d.llamadas || [])].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).at(-1);
+function hoja(X, filas, anchos) { const ws = X.utils.aoa_to_sheet(filas); ws["!cols"] = anchos.map(w => ({wch: w})); return ws; }
+function hojasMuni(X, wb, m) {
+  const f = [[`${m.nombre} — ${m.puesto}`], [`Plazas: ${m.plazas ?? "?"}`, `Bolsa: ${m.bolsa || "?"}`], m.formula ? [`Nota final: ${m.formula}`] : [], [], ["Prueba", "Vale (%)", "Según las bases"],
+    ...m.pruebas.map(x => [x.nombre, x.valor, x.detalle]), ["Méritos", m.meritos?.hay ? m.meritos.valor ?? "sí" : "No hay", m.meritos?.detalle || ""]];
+  presentes(m).forEach(p => { const d = m.personas[p];
+    f.push([], [p], ["Prueba", "Resultado", "Nota", "Fecha"], ...m.pruebas.map((x, i) => [x.nombre, d.pruebas[i]?.res || "Pendiente", d.pruebas[i]?.nota ?? "", fes(d.pruebas[i]?.fecha)]));
+    if (m.meritos?.hay) f.push(["Méritos", "", d.meritos ?? ""]);
+    f.push(["Nota final", notaFinal(m, p) ?? ""], ["Puesto", d.puesto ?? ""], ["Cómo ha quedado", estado(m, p)], ["Veces que han llamado", (d.llamadas || []).length]); });
+  X.utils.book_append_sheet(wb, hoja(X, f, [30, 24, 60, 12]), "Ficha");
+  const l = [["Fecha", "Quién", "Para qué", "Respuesta", "Notas"]];
+  presentes(m).forEach(p => (m.personas[p].llamadas || []).forEach(x => l.push([fes(x.fecha), p, x.para, x.resp, x.obs])));
+  X.utils.book_append_sheet(wb, hoja(X, l, [12, 10, 20, 34, 50]), "Llamadas");
+}
+function libroGlobal(X) {
+  const wb = X.utils.book_new(), filas = [];
+  lista().forEach(m => presentes(m).forEach(p => { const d = m.personas[p], u = ultima(d);
+    const fr = d.pruebas.map(y => y?.fecha).filter(Boolean).sort().at(-1) || m.creado || "";
+    filas.push([fr, m.nombre, m.puesto, p, ...[0, 1, 2].map(i => i < m.pruebas.length ? celdaP(d.pruebas[i]) : "—"),
+      m.meritos?.hay ? (d.meritos ?? "Pendiente") : "No hay", notaFinal(m, p) ?? "", d.puesto ?? "", m.plazas ?? "", estado(m, p),
+      (d.llamadas || []).length, u ? fes(u.fecha) : "", u?.resp || ""]); }));
+  filas.sort((a, b) => b[0].localeCompare(a[0])).forEach(r => r[0] = fes(r[0]));
+  X.utils.book_append_sheet(wb, hoja(X, [["Fecha", "Municipio", "Puesto de trabajo", "Quién", "1.ª prueba", "2.ª prueba", "3.ª prueba", "Méritos", "Nota final", "Puesto", "Plazas", "Cómo ha quedado", "Veces que han llamado", "Última llamada", "Última respuesta"], ...filas],
+    [11, 18, 22, 8, 24, 24, 24, 10, 10, 8, 8, 24, 10, 12, 32]), "Resumen");
+  const ev = [];
+  lista().forEach(m => presentes(m).forEach(p => { const d = m.personas[p];
+    m.pruebas.forEach((x, i) => { const y = d.pruebas[i]; if (y?.fecha) ev.push([y.fecha, m.nombre, p, `${x.nombre}: ${celdaP({...y, fecha: ""}).trim()}`]); });
+    (d.llamadas || []).forEach(l => ev.push([l.fecha || "", m.nombre, p, `Llamada (${l.para}): ${l.resp}${l.obs ? " — " + l.obs : ""}`])); }));
+  ev.sort((a, b) => b[0].localeCompare(a[0])).forEach(r => r[0] = fes(r[0]));
+  X.utils.book_append_sheet(wb, hoja(X, [["Fecha", "Municipio", "Quién", "Qué pasó"], ...ev], [11, 20, 8, 80]), "Por fechas");
+  const est = ["Aprobada con plaza", "En bolsa", "Aprobada (falta el puesto)", "En proceso", "No aprobada"];
+  X.utils.book_append_sheet(wb, hoja(X, [["Quién", "Municipios", ...est, "Llamadas", "Aceptadas", "Rechazadas"], ...P.map(p => {
+    const ms = lista().filter(m => presentes(m).includes(p)), ls = ms.flatMap(m => m.personas[p].llamadas || []);
+    return [p, ms.length, ...est.map(e => ms.filter(m => estado(m, p) === e).length), ls.length, ls.filter(l => /Aceptada/.test(l.resp)).length, ls.filter(l => /Rechazada/.test(l.resp)).length]; })],
+    [10, 11, 18, 10, 22, 11, 12, 10, 10, 11]), "Totales");
+  return wb;
+}
+async function descargar(cual) {
+  try {
+    if (!window.XLSX) { aviso("Preparando el Excel…"); await script(XLSXJS); }
+    const X = window.XLSX, m = M[location.hash.slice(1)];
+    let wb, nombre;
+    if (cual === "muni") { wb = X.utils.book_new(); hojasMuni(X, wb, m); nombre = `${m.nombre} - ${m.puesto}.xlsx`.replace(/[\\/:*?"<>|]/g, ""); }
+    else { wb = libroGlobal(X); nombre = `Excel_Global_${hoy()}.xlsx`; }
+    bajar(new Blob([X.write(wb, {type: "array", bookType: "xlsx"})]), nombre);
+    aviso("✓ Excel descargado");
+  } catch (e) { if (e?.code !== "declined") aviso("⚠ No se ha podido descargar: " + (e?.message || e?.code || "")); }
+}
+
+// ---------- otros diálogos ----------
+function dlgNombres() {
+  $("#dlg").classList.add("on");
+  $("#dlgc").innerHTML = `<div class="preg">¿Cómo salís en las listas?</div>
+    <p class="sub">Apellidos y nombre como aparecen en los PDF y, si sale, el trozo de DNI o el número de registro. Claude lo usa para encontraros.</p>
+    ${P.map(p => `<p><b>${p}</b><br><input id="nom-${p}" value="${esc(nombres[p])}" placeholder="APELLIDOS, NOMBRE · ***1234**"></p>`).join("")}
+    <div class="pie"><button class="btn l" data-a="cerrar">Cancelar</button><button class="btn big" data-a="guardarNombres">✓ Guardar</button></div>`;
+}
+function bajar(blob, nombre) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); a.remove(); }
+function dlgCopia() {
+  $("#dlg").classList.add("on");
+  $("#dlgc").innerHTML = `<div class="preg">Copia de seguridad</div>
+    <p>Todo se guarda en <b>este navegador</b>. Descargad una copia de vez en cuando y, para usar la app en otro ordenador o en el móvil, cargad allí la copia.</p>
+    <div class="ops"><button class="op" data-a="bajarCopia">💾 Descargar copia</button>
+    <label class="op">📂 Cargar copia<input type="file" accept=".json" hidden data-f="copia"></label></div>
+    <div class="pie"><button class="btn l" data-a="cerrar">Cerrar</button></div>`;
+}
+function siNo(zona, texto, accion, extra = "") {
+  zona.innerHTML = `<span class="sub">${texto}</span> <button class="btn del s" data-a="${accion}" ${extra}>Sí, borrar</button> <button class="btn l s" data-a="repintar">No</button>`;
+}
+
+// ---------- eventos ----------
+const actual = () => M[location.hash.slice(1)];
+const ACC = {
+  inicio: () => { location.hash = ""; pintar(); },
+  abrir: el => { location.hash = el.dataset.id; pintar(); scrollTo(0, 0); },
+  nuevo: () => abrirA(), editar: () => abrirA(actual()), cerrar: cerrarDlg,
+  atras: () => { A._p--; pasoA(); }, sig: sigA, sinBases: () => { A._p++; pasoA(); },
+  togP: el => { A.personas[el.dataset.p].presenta = !A.personas[el.dataset.p].presenta; pasoA(); },
+  numP: el => { const n = +el.dataset.n; while (A.pruebas.length < n) A.pruebas.push({nombre: `${ORD[A.pruebas.length]} prueba`, valor: null, detalle: ""}); A.pruebas.length = n; pasoA(); },
+  mer: el => { A.meritos.hay = el.dataset.n === "1"; pasoA(); },
+  copia: dlgCopia, bajarCopia: () => bajar(new Blob([JSON.stringify({municipios: M, nombres}, null, 1)], {type: "application/json"}), `copia_calificaciones_${hoy()}.json`),
+  preguntar, excelGlobal: () => descargar("global"), excelMuni: () => descargar("muni"), nombres: dlgNombres,
+  guardarNombres: async () => { P.forEach(p => nombres[p] = $("#nom-" + p).value.trim()); cerrarDlg();
+    guardar(); aviso("✓ Guardado"); },
+  llamada: el => formLlamada(el.dataset.p, el.dataset.j === undefined ? null : +el.dataset.j),
+  guardarL: el => { const m = actual(), d = m.personas[el.dataset.p]; d.llamadas = d.llamadas || [];
+    const l = {fecha: $("#lf").value, para: $("#lp").value, resp: $("#lr").value, obs: $("#lo").value.trim()};
+    if (el.dataset.j === "") d.llamadas.push(l); else d.llamadas[+el.dataset.j] = l;
+    d.llamadas.sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")); guardar(m); pendiente = false; pintar(); },
+  borrarL: el => siNo($(`#ll-${el.dataset.p}-${el.dataset.j}`), "¿Borrar esta llamada?", "borrarLsi", `data-p="${el.dataset.p}" data-j="${el.dataset.j}"`),
+  borrarLsi: el => { const m = actual(); m.personas[el.dataset.p].llamadas.splice(+el.dataset.j, 1); guardar(m); pintar(); },
+  borrarM: () => siNo($("#borrarM"), "¿Borrar este municipio?", "borrarMsi"),
+  borrarMsi: async () => { const m = actual(); delete M[m.id]; clearTimeout(tiempos[m.id]); location.hash = ""; pintar();
+    guardar(); },
+  repintar: () => { pendiente = false; document.activeElement?.blur?.(); pintar(); },
+};
+document.addEventListener("click", ev => { const el = ev.target.closest("[data-a]"); if (el && ACC[el.dataset.a]) { ev.preventDefault(); ACC[el.dataset.a](el); } });
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && ev.target.id === "pregunta") preguntar();
+  else if (ev.key === "Enter" && ev.target.closest?.("#dlgc") && ev.target.tagName === "INPUT" && A) sigA();
+  else if (ev.key === "Enter" && ev.target.classList?.contains("anuncio")) ACC.abrir(ev.target);
+  else if (ev.key === "Escape" && $("#dlg").classList.contains("on")) cerrarDlg();
+});
+document.addEventListener("change", ev => {
+  const el = ev.target;
+  if (el.dataset.f) { const files = [...el.files]; el.value = ""; if (!files.length) return;
+    if (el.dataset.f === "copia") { files[0].text().then(t => { const d = JSON.parse(t); if (!d.municipios) throw 0;
+      Object.keys(M).forEach(k => delete M[k]); Object.assign(M, d.municipios); nombres = {...nombres, ...(d.nombres || {})}; guardar(); cerrarDlg(); aviso("✓ Copia cargada"); })
+      .catch(() => aviso("⚠ Ese archivo no es una copia válida")); return; }
+    if (el.dataset.f === "bases") subirBases(files, false); else if (el.dataset.f === "basesA") subirBases(files, true); else subirLista(files, +el.dataset.i); return; }
+  if (!el.dataset.c) return;
+  const m = actual(), k = el.dataset.c.split("."); let o = m;
+  k.slice(0, -1).forEach(x => o = o[x] = o[x] ?? {});
+  o[k.at(-1)] = el.dataset.n ? num(el.value) : el.value;
+  guardar(m); el.blur(); pendiente = false; pintar();
+});
+document.addEventListener("focusout", () => setTimeout(() => { if (pendiente && !document.activeElement?.closest?.("#main input,#main select,#main textarea")) pintar(); }, 50));
+addEventListener("hashchange", () => { pendiente = false; pintar(); });
+
+// ---------- arranque ----------
+try { const d = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (d) { Object.assign(M, d.municipios || {}); nombres = {...nombres, ...(d.nombres || {})}; } } catch {}
+cargado = true; pintar();
+}
+</script>
+</body>
+</html>
