@@ -53,7 +53,7 @@ input[type=number]{width:96px}
 .claude{background:var(--panel);border-left:4px solid var(--azul);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin-top:8px}
 .pers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
 .prueba{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 96px minmax(0,1.1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.prueba select,.prueba input[type=date]{width:100%}
+.prueba select,.prueba input.fecha{width:100%}
 .llam{border-top:1px dashed var(--line);padding:8px 0}
 .tabla{width:100%;border-collapse:collapse}.tabla td,.tabla th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.tabla th{font-size:13px;color:var(--soft)}
 .vacio{text-align:center;padding:36px 10px;color:var(--soft)}
@@ -85,7 +85,7 @@ input[type=number]{width:96px}
 <div id="aviso" role="status"></div>
 <script>
 {
-const P = ["Majo", "Marga"], ORD = ["1.ª", "2.ª", "3.ª"];
+const P = ["Majo", "Marga"], ORD = ["1.ª", "2.ª", "3.ª", "4.ª"];
 const RES = ["Pendiente", "Aprobada", "Suspendida", "No presentada"];
 const RESP = ["Pendiente de contestar", "Aceptada (he ido)", "Rechazada: trabajando en otro sitio", "Rechazada: otro motivo", "No me localizaron"];
 const PARA = ["Plaza", "Interinidad", "Sustitución / bolsa", "Otro"];
@@ -98,6 +98,9 @@ const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.
 const fes = f => f ? String(f).split("-").reverse().join("/") : "";
 const num = v => v === "" || v == null ? null : (isNaN(Number(String(v).replace(",", "."))) ? null : Number(String(v).replace(",", ".")));
 const n3 = n => n == null ? "—" : Number(n).toLocaleString("es-ES", {maximumFractionDigits: 3});
+// fechas: se escriben dd/mm/aaaa y se guardan aaaa-mm-dd
+const isoDe = t => { const m = String(t || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!m) return null;
+  const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? `${m[3]}-${m[2]}-${m[1]}` : null; };
 const copia = o => JSON.parse(JSON.stringify(o));
 
 
@@ -118,12 +121,14 @@ function estado(m, p, sinManual) {
 function notaFinal(m, p) {
   const d = m.personas[p];
   if (d.notaFinal !== "" && d.notaFinal != null) return Number(d.notaFinal);
-  const partes = m.pruebas.map((x, i) => [d.pruebas[i]?.nota, x.valor]);
-  if (m.meritos?.hay) partes.push([d.meritos, m.meritos.valor]);
-  if (!partes.length || partes.some(([n]) => n == null || n === "")) return null;
-  const r = partes.every(([, v]) => v != null && v !== "") ? partes.reduce((a, [n, v]) => a + n * v / 100, 0) : partes.reduce((a, [n]) => a + Number(n), 0);
-  return Math.round(r * 1000) / 1000;
+  // nota final = suma de los puntos de cada prueba (y de los méritos, si hay)
+  const notas = m.pruebas.map((x, i) => d.pruebas[i]?.nota);
+  if (m.meritos?.hay) notas.push(d.meritos);
+  if (!notas.length || notas.some(n => n == null || n === "")) return null;
+  return Math.round(notas.reduce((a, n) => a + Number(n), 0) * 1000) / 1000;
 }
+const maxTotal = m => { const v = m.pruebas.map(x => x.valor); if (m.meritos?.hay) v.push(m.meritos.valor); return v.length && v.every(x => x != null && x !== "") ? v.reduce((a, x) => a + Number(x), 0) : null; };
+const pts = v => v != null && v !== "" ? `${n3(v)} puntos` : "—";
 const cls = e => ({"Aprobada con plaza": "e-plaza", "En bolsa": "e-bolsa", "No aprobada": "e-no", "Aprobada (falta el puesto)": "e-falta"}[e] || "e-pro");
 const sello = e => `<span class="sello ${cls(e)}">${esc(e)}</span>`;
 const lista = () => Object.values(M).sort((a, b) => (b.creado || "").localeCompare(a.creado || "") || b.id.localeCompare(a.id));
@@ -179,8 +184,8 @@ function ficha(m) {
       <button class="btn l" data-a="excelMuni">📊 Su Excel</button>
       <span id="borrarM"><button class="btn del" data-a="borrarM">🗑 Borrar</button></span></div>
     <table class="tabla" style="margin-top:10px"><tr><th>Prueba</th><th>Vale</th><th>Según las bases</th></tr>
-      ${m.pruebas.map(x => `<tr><td><b>${esc(x.nombre)}</b></td><td style="white-space:nowrap">${x.valor != null ? esc(x.valor) + " %" : "—"}</td><td class="sub">${esc(x.detalle)}</td></tr>`).join("")}
-      <tr><td><b>Méritos</b></td><td style="white-space:nowrap">${m.meritos?.hay ? (m.meritos.valor != null ? esc(m.meritos.valor) + " %" : "sí") : "No hay"}</td><td class="sub">${esc(m.meritos?.detalle)}</td></tr></table>
+      ${m.pruebas.map(x => `<tr><td><b>${esc(x.nombre)}</b></td><td style="white-space:nowrap">${pts(x.valor)}</td><td class="sub">${esc(x.detalle)}</td></tr>`).join("")}
+      <tr><td><b>Méritos</b></td><td style="white-space:nowrap">${m.meritos?.hay ? (m.meritos.valor != null ? "hasta " + pts(m.meritos.valor) : "sí") : "No hay"}</td><td class="sub">${esc(m.meritos?.detalle)}</td></tr></table>
     ${m.formula ? `<p class="sub">Nota final: ${esc(m.formula)}</p>` : ""}
   </div>
 
@@ -188,7 +193,7 @@ function ficha(m) {
     ${m.resumenBases ? `<div class="claude">${esc(m.resumenBases)}</div>` : `<p class="sub">Guardad el PDF de las bases para buscar en él. Las pruebas y lo que vale cada una se ponen con «✏ Cambiar datos».</p>`}
     <div class="fila" style="margin-top:10px"><label class="btn">📄 Guardar PDF de las bases<input type="file" multiple accept=".pdf" hidden data-f="bases"></label></div>
     <div id="zonaBases"></div>
-    <div class="fila" style="margin-top:14px"><input id="pregunta" style="flex:1 1 240px" placeholder="Buscar en las bases: méritos, bolsa, porcentaje…">
+    <div class="fila" style="margin-top:14px"><input id="pregunta" style="flex:1 1 240px" placeholder="Buscar en las bases: méritos, bolsa, puntos…">
       <button class="btn" data-a="preguntar" id="bPreg">Buscar</button></div>
     <div id="respuesta"></div>
     ${(m.preguntas || []).map(x => `<div style="margin-top:12px"><b>❓ ${esc(x.q)}</b> <span class="sub">${fes(x.fecha)}</span><div class="claude">${esc(x.r)}</div></div>`).join("")}
@@ -208,13 +213,13 @@ function persona(m, p) {
   const d = m.personas[p], r = `personas.${p}`, e = estado(m, p);
   return `<div class="caja"><div class="fila"><h2 style="flex:1">${p}</h2>${sello(e)}</div>
     ${m.pruebas.map((x, i) => { const y = d.pruebas[i] || {};
-      return `<div class="prueba"><div>${esc(x.nombre)}${x.valor != null ? ` <span class="sub">(${esc(x.valor)} %)</span>` : ""}</div>
+      return `<div class="prueba"><div>${esc(x.nombre)}${x.valor != null ? ` <span class="sub">(sobre ${n3(x.valor)})</span>` : ""}</div>
         <select aria-label="Cómo fue" data-c="${r}.pruebas.${i}.res">${RES.map(o => `<option ${o === (y.res || "Pendiente") ? "selected" : ""}>${o}</option>`).join("")}</select>
         <input type="number" step="any" placeholder="Nota" aria-label="Nota" value="${esc(y.nota ?? "")}" data-c="${r}.pruebas.${i}.nota" data-n="1">
-        <input type="date" aria-label="Fecha" value="${esc(y.fecha || "")}" data-c="${r}.pruebas.${i}.fecha"></div>`; }).join("")}
-    ${m.meritos?.hay ? `<div class="prueba"><div>Méritos${m.meritos.valor != null ? ` <span class="sub">(${esc(m.meritos.valor)} %)</span>` : ""}</div><div></div>
+        <input class="fecha" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Fecha (dd/mm/aaaa)" value="${esc(fes(y.fecha))}" data-c="${r}.pruebas.${i}.fecha"></div>`; }).join("")}
+    ${m.meritos?.hay ? `<div class="prueba"><div>Méritos${m.meritos.valor != null ? ` <span class="sub">(hasta ${n3(m.meritos.valor)})</span>` : ""}</div><div></div>
       <input type="number" step="any" placeholder="Puntos" value="${esc(d.meritos ?? "")}" data-c="${r}.meritos" data-n="1"><div></div></div>` : ""}
-    <div class="fila" style="margin-top:12px;gap:14px"><span>Nota final: <b>${n3(notaFinal(m, p))}</b></span>
+    <div class="fila" style="margin-top:12px;gap:14px"><span>Nota final: <b>${n3(notaFinal(m, p))}</b>${maxTotal(m) != null ? ` <span class="sub">de ${n3(maxTotal(m))}</span>` : ""}</span>
       <label>Puesto <input type="number" value="${esc(d.puesto ?? "")}" data-c="${r}.puesto" data-n="1"></label>${m.plazas ? `<span class="sub">de ${esc(m.plazas)} plazas</span>` : ""}</div>
     <div class="fila" style="margin-top:8px"><label class="sub">Cómo ha quedado
       <select data-c="${r}.estado"><option value="">Automático (${esc(estado(m, p, true))})</option>${ESTADOS.map(o => `<option ${o === d.estado ? "selected" : ""}>${o}</option>`).join("")}</select></label></div>
@@ -229,7 +234,7 @@ function persona(m, p) {
 function formLlamada(p, j) {
   const m = M[location.hash.slice(1)], d = m.personas[p], l = j != null ? d.llamadas[j] : {fecha: hoy(), para: PARA[2], resp: RESP[0], obs: ""};
   $("#fl-" + p).innerHTML = `<div class="caja" style="background:var(--panel);margin-top:8px">
-    <p><b>¿Cuándo os llamaron?</b><br><input type="date" id="lf" value="${esc(l.fecha)}"></p>
+    <p><b>¿Cuándo os llamaron?</b><br><input class="fecha" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="lf" value="${esc(fes(l.fecha))}" style="width:170px"></p>
     <p><b>¿Para qué?</b><br><select id="lp">${PARA.map(o => `<option ${o === l.para ? "selected" : ""}>${o}</option>`).join("")}</select></p>
     <p><b>¿Qué respondiste?</b><br><select id="lr">${RESP.map(o => `<option ${o === l.resp ? "selected" : ""}>${o}</option>`).join("")}</select></p>
     <p><b>Notas</b><br><textarea id="lo" rows="2" style="width:100%" placeholder="Dónde estás trabajando, cuánto dura el contrato…">${esc(l.obs)}</textarea></p>
@@ -240,27 +245,27 @@ function formLlamada(p, j) {
 let A = null;
 function nuevo() {
   const personas = {};
-  P.forEach(p => personas[p] = {presenta: true, pruebas: [{}, {}, {}], meritos: null, notaFinal: "", puesto: null, estado: "", llamadas: []});
+  P.forEach(p => personas[p] = {presenta: true, pruebas: [{}, {}, {}, {}], meritos: null, notaFinal: "", puesto: null, estado: "", llamadas: []});
   return {id: "m" + Date.now(), creado: hoy(), nombre: "", puesto: "", plazas: null, bolsa: "", formula: "", resumenBases: "",
-    pruebas: [], meritos: {hay: false, valor: null, detalle: ""}, personas, listas: [null, null, null], preguntas: []};
+    pruebas: [], meritos: {hay: false, valor: null, detalle: ""}, personas, listas: [null, null, null, null], preguntas: []};
 }
 const PASOS = [
   () => ({q: "¿Qué municipio es?", h: `<input id="v" value="${esc(A.nombre)}" placeholder="Por ejemplo: Gandia">`, ok: () => (A.nombre = $("#v").value.trim()) ? true : "Escribe el municipio"}),
   () => ({q: "¿Para qué puesto?", h: `<input id="v" value="${esc(A.puesto)}" placeholder="Por ejemplo: Auxiliar administrativo">`, ok: () => (A.puesto = $("#v").value.trim()) ? true : "Escribe el puesto"}),
   () => ({q: "¿Quién se presenta?", h: `<div class="ops">${P.map(p => `<button class="op ${A.personas[p].presenta ? "on" : ""}" data-a="togP" data-p="${p}">${A.personas[p].presenta ? "✓ " : ""}${p}</button>`).join("")}</div>`,
           ok: () => P.some(p => A.personas[p].presenta) || "Marca al menos a una"}),
-  () => ({q: "¿Tenéis las bases?", h: `<p>Si tenéis el PDF de las bases, guardadlo aquí: luego podréis buscar en él («méritos», «bolsa», «%»…).</p>
+  () => ({q: "¿Tenéis las bases?", h: `<p>Si tenéis el PDF de las bases, guardadlo aquí: luego podréis buscar en él («méritos», «bolsa», «puntos»…).</p>
           <div class="ops"><label class="op">📄 Sí, guardar el PDF<input type="file" multiple accept=".pdf" hidden data-f="basesA"></label>
           <button class="op" data-a="sinBases">Seguir →</button></div><div id="zonaA" style="margin-top:12px"></div>`, sinSig: true}),
   () => ({q: "¿Cuántas pruebas (exámenes) tiene?", h: `${A.resumenBases ? `<div class="claude" style="margin-bottom:12px">${esc(A.resumenBases)}</div>` : ""}
-          <div class="ops">${[1, 2, 3].map(n => `<button class="op ${A.pruebas.length === n ? "on" : ""}" data-a="numP" data-n="${n}">${n}</button>`).join("")}</div><p class="sub">Los méritos se preguntan al final.</p>`,
+          <div class="ops">${[1, 2, 3, 4].map(n => `<button class="op ${A.pruebas.length === n ? "on" : ""}" data-a="numP" data-n="${n}">${n}</button>`).join("")}</div><p class="sub">Los méritos se preguntan al final.</p>`,
           ok: () => A.pruebas.length > 0 || "Elige cuántas"}),
-  () => ({q: "¿Cuánto vale cada prueba según las bases?", h: `<p class="sub">El porcentaje sobre la nota final. Si no lo sabéis, dejadlo vacío.</p>
-          ${A.pruebas.map((x, i) => `<div class="fila" style="margin-bottom:8px"><input id="pn${i}" value="${esc(x.nombre)}" style="flex:1 1 200px"><span><input type="number" step="any" id="pv${i}" value="${esc(x.valor ?? "")}"> %</span></div>
+  () => ({q: "¿Cuántos puntos vale cada prueba según las bases?", h: `<p class="sub">La puntuación máxima de cada prueba (por ejemplo 10, 20 o 30 puntos). Si no lo sabéis, dejadlo vacío.</p>
+          ${A.pruebas.map((x, i) => `<div class="fila" style="margin-bottom:8px"><input id="pn${i}" value="${esc(x.nombre)}" style="flex:1 1 200px"><span><input type="number" step="any" id="pv${i}" value="${esc(x.valor ?? "")}"> puntos</span></div>
           ${x.detalle ? `<p class="sub" style="margin-top:-4px">${esc(x.detalle)}</p>` : ""}`).join("")}`,
           ok: () => { A.pruebas.forEach((x, i) => { x.nombre = $("#pn" + i).value.trim() || `${ORD[i]} prueba`; x.valor = num($("#pv" + i).value); }); return true; }}),
   () => ({q: "¿Hay méritos (concurso)?", h: `<div class="ops"><button class="op ${A.meritos.hay ? "on" : ""}" data-a="mer" data-n="1">Sí</button><button class="op ${A.meritos.hay ? "" : "on"}" data-a="mer" data-n="0">No</button></div>
-          ${A.meritos.hay ? `<p>¿Cuánto valen sobre la nota final? <input type="number" step="any" id="mv" value="${esc(A.meritos.valor ?? "")}"> %</p>${A.meritos.detalle ? `<p class="sub">${esc(A.meritos.detalle)}</p>` : ""}` : ""}`,
+          ${A.meritos.hay ? `<p>¿Cuántos puntos valen como máximo? <input type="number" step="any" id="mv" value="${esc(A.meritos.valor ?? "")}"> puntos</p>${A.meritos.detalle ? `<p class="sub">${esc(A.meritos.detalle)}</p>` : ""}` : ""}`,
           ok: () => { if (A.meritos.hay) A.meritos.valor = num($("#mv").value); return true; }}),
   () => ({q: "¿Cuántas plazas hay?", h: `<input type="number" id="v" value="${esc(A.plazas ?? "")}" style="width:150px;font-size:19px">
           <p class="sub">Sirve para saber si tenéis plaza o quedáis en bolsa. Si no lo sabéis, dejadlo vacío.</p>${A.bolsa ? `<p class="sub">Bolsa: ${esc(A.bolsa)}</p>` : ""}`,
@@ -350,7 +355,7 @@ const celdaP = y => !y ? "" : `${y.res || "Pendiente"}${y.nota != null && y.nota
 const ultima = d => [...(d.llamadas || [])].sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")).at(-1);
 function hoja(X, filas, anchos) { const ws = X.utils.aoa_to_sheet(filas); ws["!cols"] = anchos.map(w => ({wch: w})); return ws; }
 function hojasMuni(X, wb, m) {
-  const f = [[`${m.nombre} — ${m.puesto}`], [`Plazas: ${m.plazas ?? "?"}`, `Bolsa: ${m.bolsa || "?"}`], m.formula ? [`Nota final: ${m.formula}`] : [], [], ["Prueba", "Vale (%)", "Según las bases"],
+  const f = [[`${m.nombre} — ${m.puesto}`], [`Plazas: ${m.plazas ?? "?"}`, `Bolsa: ${m.bolsa || "?"}`], m.formula ? [`Nota final: ${m.formula}`] : [], [], ["Prueba", "Vale (puntos)", "Según las bases"],
     ...m.pruebas.map(x => [x.nombre, x.valor, x.detalle]), ["Méritos", m.meritos?.hay ? m.meritos.valor ?? "sí" : "No hay", m.meritos?.detalle || ""]];
   presentes(m).forEach(p => { const d = m.personas[p];
     f.push([], [p], ["Prueba", "Resultado", "Nota", "Fecha"], ...m.pruebas.map((x, i) => [x.nombre, d.pruebas[i]?.res || "Pendiente", d.pruebas[i]?.nota ?? "", fes(d.pruebas[i]?.fecha)]));
@@ -365,12 +370,12 @@ function libroGlobal(X) {
   const wb = X.utils.book_new(), filas = [];
   lista().forEach(m => presentes(m).forEach(p => { const d = m.personas[p], u = ultima(d);
     const fr = d.pruebas.map(y => y?.fecha).filter(Boolean).sort().at(-1) || m.creado || "";
-    filas.push([fr, m.nombre, m.puesto, p, ...[0, 1, 2].map(i => i < m.pruebas.length ? celdaP(d.pruebas[i]) : "—"),
+    filas.push([fr, m.nombre, m.puesto, p, ...[0, 1, 2, 3].map(i => i < m.pruebas.length ? celdaP(d.pruebas[i]) : "—"),
       m.meritos?.hay ? (d.meritos ?? "Pendiente") : "No hay", notaFinal(m, p) ?? "", d.puesto ?? "", m.plazas ?? "", estado(m, p),
       (d.llamadas || []).length, u ? fes(u.fecha) : "", u?.resp || ""]); }));
   filas.sort((a, b) => b[0].localeCompare(a[0])).forEach(r => r[0] = fes(r[0]));
-  X.utils.book_append_sheet(wb, hoja(X, [["Fecha", "Municipio", "Puesto de trabajo", "Quién", "1.ª prueba", "2.ª prueba", "3.ª prueba", "Méritos", "Nota final", "Puesto", "Plazas", "Cómo ha quedado", "Veces que han llamado", "Última llamada", "Última respuesta"], ...filas],
-    [11, 18, 22, 8, 24, 24, 24, 10, 10, 8, 8, 24, 10, 12, 32]), "Resumen");
+  X.utils.book_append_sheet(wb, hoja(X, [["Fecha", "Municipio", "Puesto de trabajo", "Quién", "1.ª prueba", "2.ª prueba", "3.ª prueba", "4.ª prueba", "Méritos", "Nota final", "Puesto", "Plazas", "Cómo ha quedado", "Veces que han llamado", "Última llamada", "Última respuesta"], ...filas],
+    [11, 18, 22, 8, 24, 24, 24, 24, 10, 10, 8, 8, 24, 10, 12, 32]), "Resumen");
   const ev = [];
   lista().forEach(m => presentes(m).forEach(p => { const d = m.personas[p];
     m.pruebas.forEach((x, i) => { const y = d.pruebas[i]; if (y?.fecha) ev.push([y.fecha, m.nombre, p, `${x.nombre}: ${celdaP({...y, fecha: ""}).trim()}`]); });
@@ -433,7 +438,8 @@ const ACC = {
     guardar(); aviso("✓ Guardado"); },
   llamada: el => formLlamada(el.dataset.p, el.dataset.j === undefined ? null : +el.dataset.j),
   guardarL: el => { const m = actual(), d = m.personas[el.dataset.p]; d.llamadas = d.llamadas || [];
-    const l = {fecha: $("#lf").value, para: $("#lp").value, resp: $("#lr").value, obs: $("#lo").value.trim()};
+    const f = isoDe($("#lf").value); if (!f) return aviso("Pon la fecha así: día, mes y año con cuatro cifras (05/03/2026)");
+    const l = {fecha: f, para: $("#lp").value, resp: $("#lr").value, obs: $("#lo").value.trim()};
     if (el.dataset.j === "") d.llamadas.push(l); else d.llamadas[+el.dataset.j] = l;
     d.llamadas.sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "")); guardar(m); pendiente = false; pintar(); },
   borrarL: el => siNo($(`#ll-${el.dataset.p}-${el.dataset.j}`), "¿Borrar esta llamada?", "borrarLsi", `data-p="${el.dataset.p}" data-j="${el.dataset.j}"`),
@@ -460,8 +466,15 @@ document.addEventListener("change", ev => {
   if (!el.dataset.c) return;
   const m = actual(), k = el.dataset.c.split("."); let o = m;
   k.slice(0, -1).forEach(x => o = o[x] = o[x] ?? {});
-  o[k.at(-1)] = el.dataset.n ? num(el.value) : el.value;
+  let val = el.dataset.n ? num(el.value) : el.value;
+  if (el.classList.contains("fecha")) { val = el.value.trim() ? isoDe(el.value) : ""; if (val === null) { aviso("Pon la fecha así: día y mes con dos cifras y el año con cuatro (05/03/2026)"); el.focus(); return; } }
+  o[k.at(-1)] = val;
   guardar(m); el.blur(); pendiente = false; pintar();
+});
+document.addEventListener("input", ev => {  // pone las barras solas: 05032026 -> 05/03/2026
+  const el = ev.target; if (!el.classList?.contains("fecha")) return;
+  const d = el.value.replace(/\D/g, "").slice(0, 8);
+  el.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
 });
 document.addEventListener("focusout", () => setTimeout(() => { if (pendiente && !document.activeElement?.closest?.("#main input,#main select,#main textarea")) pintar(); }, 50));
 addEventListener("hashchange", () => { pendiente = false; pintar(); });
