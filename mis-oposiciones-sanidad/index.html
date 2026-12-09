@@ -295,7 +295,7 @@ const RUTAS=[
   [/^#\/c\/([^/]+)\/memo(?:\/([^/]+))?$/, vMemo,"home"], [/^#\/c\/([^/]+)\/sup$/, vSup,"home"], [/^#\/c\/([^/]+)\/ajustes$/, vAjustes,"home"],
   [/^#\/banco$/, vBanco,"banco"], [/^#\/banco\/examenes$/, vExamenes,"banco"], [/^#\/banco\/top$/, vTop,"banco"],
   [/^#\/banco\/leyes$/, vLeyes,"banco"], [/^#\/ley\/([^/]+)$/, vLeyGlobal,"banco"],
-  [/^#\/avisos$/, vAvisos,"avisos"], [/^#\/hist$/, vHist,"hist"], [/^#\/nuevo(?:\/([^/]+))?$/, vNuevo,"home"], [/^#\/mas$/, vMas,"mas"], [/^#\/test$/, vTest,""],
+  [/^#\/avisos(?:\/([^/]+))?$/, vAvisos,"avisos"], [/^#\/c\/([^/]+)\/ia$/, vIA,"home"], [/^#\/hist$/, vHist,"hist"], [/^#\/nuevo(?:\/([^/]+))?$/, vNuevo,"home"], [/^#\/mas$/, vMas,"mas"], [/^#\/test$/, vTest,""],
 ];
 async function ruta(){
   const h=location.hash||"#/"; const id=++RID;
@@ -385,7 +385,8 @@ async function vConv(id){
     <button class="tile c-rosa" id="bfal"><span class="ic">❌</span><span>Mis falladas<br><span class="tn">${fmtN(fall.length)} para repasar</span></span></button>
     ${M.memo.length?`<a class="tile c-limon" href="#/c/${enc(id)}/memo"><span class="ic">💡</span><span>Memotecnias<br><span class="tn">${fmtN(M.memo.length)} reglas</span></span></a>`:""}
     ${M.sup.length?`<a class="tile c-salvia" href="#/c/${enc(id)}/sup"><span class="ic">🧩</span><span>Supuestos<br><span class="tn">${M.sup.length} casos</span></span></a>`:""}
-    ${INDEX.avisos?`<a class="tile c-lila" href="#/avisos"><span class="ic">🧠</span><span>Curva del olvido<br><span class="tn">${curvaToca(id,M)} para repasar hoy · 🔔 avisos</span></span></a>`:""}
+    ${INDEX.avisos?`<a class="tile c-lila" href="#/avisos/${enc(id)}"><span class="ic">🔔</span><span>Avisos y curva del olvido<br><span class="tn">🧠 ${curvaToca(id,M)} para repasar hoy</span></span></a>`:""}
+    ${INDEX.ia&&iaDe(M).length?`<a class="tile c-lavanda" href="#/c/${enc(id)}/ia"><span class="ic">🤖</span><span>Preguntas hechas con IA<br><span class="tn">${fmtN(iaDe(M).length)} preguntas</span></span></a>`:""}
     <a class="tile" href="#/c/${enc(id)}/ajustes"><span class="ic">⚙️</span><span>Ajustes<br><span class="tn">fecha y examen${m.def?", temario":""}</span></span></a>
   </div>
   ${sims.length?`<div class="card"><b>Tus últimos exámenes tipo:</b><div class="chips" style="margin-bottom:0">${sims.map(s=>`<span class="pill" style="background:var(--${s.nota>=(e.aprob||5)?"ok":"ko"})">${fFecha(s.f)} · ${nota2(s.nota)}</span>`).join("")}</div></div>`:""}
@@ -818,6 +819,36 @@ function vMas(){
     <p class="small">Versión del ${esc(INDEX.hecho)}. Funciona sin internet: es un solo archivo.</p></div>`;
 }
 
+
+/* ============================== 🤖 preguntas hechas con inteligencia artificial (solo si INDEX.ia) ============================== */
+const IA_T=[["🤖","Preguntas de inteligencia artificial sobre el temario","c-lavanda"],["💪","Aquí tienes tu extra · máxima dificultad","c-rosa"],["🧩","Completa el dato","c-menta"]];
+const iaDe=M=>M.q.filter(q=>IA_T.some(([ic])=>String(q.e||"").startsWith(ic)) || /inteligencia artificial/i.test(q.e||""));
+async function vIA(id){
+  const m=meta(id); const M=await cargar(m); const Q=iaDe(M);
+  const grupos=IA_T.map(([ic,t,c])=>({ic,t,c,qs:Q.filter(q=>String(q.e||"").startsWith(ic))}));
+  after(()=>{ const b=APP(); const go=(l,t)=> l.length? elegirCantidad(n=>empezar({titulo:t, qs:shuffle(l).slice(0,n), ctx:M})) : toast("No hay preguntas aquí");
+    b.querySelector("#iaall").onclick=()=>go(Q,"Preguntas hechas con IA");
+    b.querySelector("#ianew").onclick=()=>go(Q.filter(q=>!S.q[q.k]),"IA · las que no he hecho");
+    b.querySelector("#iafal").onclick=()=>go(falladas(Q),"IA · mis falladas");
+    b.querySelectorAll("[data-ia]").forEach(x=>x.onclick=()=>{ const g=grupos[+x.dataset.ia]; go(g.qs,g.t); });
+    b.querySelectorAll("[data-iat]").forEach(x=>x.onclick=()=>{ const t=M.temas.find(y=>y.id===x.dataset.iat); go(Q.filter(q=>q.t===t.id||(q.ts||[]).includes(t.id)),t.t+" · IA"); });
+  });
+  const st=stats(Q);
+  return cab(m,"🤖 Preguntas hechas con inteligencia artificial","#/c/"+enc(id)) + `
+  <div class="card c-limon"><b>📌 Nota importante</b><p style="margin:.4rem 0 0">Hoy en día, las preguntas de los exámenes las preparan los preparadores de oposiciones y los propios tribunales con ayuda de la <b>inteligencia artificial</b> (el «robot»). Por eso es muy útil practicar también con preguntas hechas así: se parecen mucho a las que te pueden caer.</p>
+    <p class="small" style="margin:.4rem 0 0">Están hechas sobre tu temario y las leyes de tu examen, con su explicación. Las de exámenes oficiales siguen en cada tema y en el examen tipo.</p></div>
+  <div class="card"><b>${fmtN(st.h)}</b> de ${fmtN(st.n)} hechas${st.h?` · <b>${pct(st)}%</b> bien`:""}<div class="bar"><i style="width:${st.n?st.h*100/st.n:0}%"></i></div></div>
+  <div class="tiles">
+    <button class="tile c-cielo" id="iaall"><span class="ic">🎲</span><span>Todas mezcladas<br><span class="tn">${fmtN(Q.length)} preguntas</span></span></button>
+    <button class="tile c-menta" id="ianew"><span class="ic">🆕</span><span>Las que no he hecho<br><span class="tn">${fmtN(Q.filter(q=>!S.q[q.k]).length)}</span></span></button>
+    <button class="tile c-rosa" id="iafal"><span class="ic">❌</span><span>Mis falladas<br><span class="tn">${fmtN(falladas(Q).length)}</span></span></button>
+    ${grupos.map((g,i)=>g.qs.length?`<button class="tile ${g.c}" data-ia="${i}"><span class="ic">${g.ic}</span><span>${esc(g.t)}<br><span class="tn">${fmtN(g.qs.length)} preguntas</span></span></button>`:"").join("")}
+  </div>
+  <h2>Por temas</h2>
+  <div class="list">${M.temas.map(t=>{ const l=Q.filter(q=>q.t===t.id||(q.ts||[]).includes(t.id)); if(!l.length) return ""; const s=stats(l);
+    return `<button class="it" data-iat="${esc(t.id)}" style="width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer"><div class="tx"><div class="tt">${esc(t.t)}</div><div class="small">${fmtN(s.h)} / ${fmtN(s.n)} hechas${s.h?` · ${pct(s)}% bien`:""}</div>
+      <div class="bar"><i style="width:${s.n?s.h*100/s.n:0}%"></i></div></div><span class="ar">›</span></button>`; }).join("")}</div>`;
+}
 /* ============================== 🔔 avisos de las 20:00 y 🧠 curva del olvido (solo si INDEX.avisos) ==============================
    S.av = {on, desde, cel:[5,10], visto, vaga, dias:{"2026-12-09":n}, curva:{conv:{T1:{est,rev:[],niv}}}}
    Un tema cuenta como terminado con 20 preguntas contestadas (o todas si tiene menos) o si se marca «Lo he estudiado hoy».
@@ -845,7 +876,7 @@ function semaforo(e){
   if(e.falta<=3) return `<b style="color:var(--limon-i)">🟡 repaso en ${e.falta} día${e.falta>1?"s":""}</b>`;
   return `<span style="color:var(--ok-i)">🟢 repaso en ${e.falta} días</span>`;
 }
-const modsAviso=()=>todas().filter(m=>!m.siempre && !cfg(m.id).arch && !m.def);
+const modsAviso=()=>todas().filter(m=>!m.siempre && !cfg(m.id).arch);
 async function resumenAv(){
   const out=[]; for(const m of modsAviso()){ const M=await cargar(m); out.push({m,M,L:M.temas.map(t=>estadoTema(m.id,M,t.id))}); } return out;
 }
@@ -870,8 +901,9 @@ function curvaTema(id,M,tid){
     <div class="chips" style="margin:.5rem 0 0">${e.est?`<button class="chip" data-cv="rev|${esc(id)}|${esc(tid)}">✔ Lo he repasado hoy</button>`:`<button class="chip" data-cv="est|${esc(id)}|${esc(tid)}">✔ Lo he estudiado hoy</button>`}
     ${["b","r","m"].map(v=>`<button class="chip${niv===v?" on":""}" data-cv="niv|${esc(id)}|${esc(tid)}|${v}" title="Repasar cada ${IV[v]} días">${NIV[v]}</button>`).join("")}</div></div>`;
 }
-async function vAvisos(){
-  const a=AV(), R=await resumenAv(), s=semanaAv(R), falta=5-(s.n%5), total=R.reduce((t,x)=>t+x.L.length,0);
+async function vAvisos(cid){
+  const a=AV(), RA=await resumenAv(), s=semanaAv(RA), falta=5-(s.n%5), total=RA.reduce((t,x)=>t+x.L.length,0);
+  const mc=cid&&meta(cid), R=mc?RA.filter(x=>x.m.id===cid):RA, nc=mc&&R.length?R[0].L.filter(e=>e.est).length:0;
   const perm=("Notification" in window)?Notification.permission:"no";
   after(()=>{ const b=APP();
     b.querySelectorAll("[data-on]").forEach(x=>x.onclick=()=>{ a.on=x.dataset.on==="1"; if(a.on) a.desde=hoyISO(); save(); repinta(); });
@@ -879,14 +911,14 @@ async function vAvisos(){
     b.querySelector("#avics").onclick=ics; b.querySelector("#av20").onclick=()=>veinte(true);
     b.querySelector("#avcel").onclick=()=>celebrar(true,s.n); b.querySelector("#avvag").onclick=()=>vaga(true,s);
   });
-  return `<h1>🔔 Avisos y 🧠 curva del olvido</h1><p class="sub">Para que no se te olvide estudiar… ni lo que ya has estudiado.</p>
+  return (mc?cab(mc,"🔔 Avisos y 🧠 curva del olvido","#/c/"+enc(cid)):`<h1>🔔 Avisos y 🧠 curva del olvido</h1>`)+`<p class="sub">Para que no se te olvide estudiar… ni lo que ya has estudiado.${mc&&RA.length>1?` <a href="#/avisos">Ver todas las convocatorias ›</a>`:""}</p>
   <div class="card"><h2 style="margin-top:0">🔔 Aviso diario de las 20:00</h2>
     <div class="chips"><button class="chip${a.on?" on":""}" data-on="1">Activado</button><button class="chip${a.on?"":" on"}" data-on="0">Desactivado</button></div>
     <div class="fb ${(a.dias[hoyISO()]||0)?"ok":"ko"}" style="margin:0 0 10px"><div class="h">${txtHoy()}</div></div>
     <b>Últimos 7 días</b>${siete()}
     <p>Cada día a las 20:00, con la app abierta (o al abrirla después), te digo si ese día has hecho algo. Si lo pones en el calendario del móvil, te suena aunque no tengas la app abierta.</p>
     <div class="row">${perm==="default"?`<button class="btn" id="avperm">🔔 Permitir avisos del navegador</button>`:""}<button class="btn ok" id="avics">📲 Poner el aviso en el calendario del móvil</button></div></div>
-  <div class="card"><h2 style="margin-top:0">🎉 Temas terminados: ${s.n} de ${total}</h2>
+  <div class="card"><h2 style="margin-top:0">🎉 Temas terminados: ${mc?`${nc} de ${R.length?R[0].L.length:0} en ${esc(mc.nombre)}`:`${s.n} de ${total}`}</h2>${mc&&RA.length>1?`<p class="small">En todas tus convocatorias: ${s.n} de ${total}. La canción cuenta los de todas.</p>`:""}
     <p>${s.n&&s.n>=total?"¡Todos! 🌟":`Cada 5 temas terminados suena la canción «¡Ahí está tu futuro!». Te falta${falta>1?"n":""} <b>${falta}</b> para la próxima.`}</p>
     <p>${s.sin>=7?`<b style="color:var(--ko-i)">😤 Llevas ${s.sin} días sin terminar ningún tema.</b>`:`Días sin terminar un tema: <b>${s.sin}</b>. Si llegas a 7, te digo «¡Estás vaga! ¡Empieza ya!».`}</p>
     <div class="row"><button class="btn blanco" id="av20">Probar el aviso de las 20:00</button><button class="btn blanco" id="avcel">Probar la canción 🎉</button><button class="btn blanco" id="avvag">Probar «¡estás vaga!»</button></div></div>
@@ -919,7 +951,7 @@ const NOM=INDEX.persona?", "+INDEX.persona:"";
 function noti(t,b){ try{ if("Notification" in window && Notification.permission==="granted") new Notification(t,{body:b}); }catch(e){} }
 function ventana(html,fiesta){
   const m=modal(`<div style="text-align:center">${html}<div class="row" style="margin-top:16px"><a class="btn" href="#/avisos" data-cerrar>🧠 Ver mis temas</a><button class="btn blanco" data-cerrar>Cerrar</button></div></div>`);
-  if(fiesta) for(let i=0;i<60;i++){ const c=document.createElement("i"); c.className="confeti"; c.textContent=["🎉","🎊","⭐","💊","🌟"][i%5]; c.style.left=Math.random()*100+"%"; c.style.animationDelay=(Math.random()*1.5)+"s"; m.appendChild(c); }
+  if(fiesta) for(let i=0;i<60;i++){ const c=document.createElement("i"); c.className="confeti"; c.textContent=["🎉","🎊","⭐",INDEX.persona?"💊":"📚","🌟"][i%5]; c.style.left=Math.random()*100+"%"; c.style.animationDelay=(Math.random()*1.5)+"s"; m.appendChild(c); }
 }
 function celebrar(force,n){
   const a=AV(); const hito=Math.floor((n||0)/5)*5;
@@ -934,7 +966,7 @@ function vaga(force,s){
   const a=AV(); if(!force && (!a.on || s.sin<7 || a.vaga===hoyISO())) return false;
   if(!force){ a.vaga=hoyISO(); save(); }
   ventana(`<div style="font-size:3.5rem">😤</div><h2>¡Estás vaga! ¡Empieza ya!</h2><p>${s.ult?`Tu último tema terminado fue hace <b>${dias(s.ult,hoyISO())} días</b>.`:`Llevas <b>${Math.max(7,s.sin)} días</b> y aún no has terminado ningún tema.`}</p><p>Hoy haz aunque sea un tema. 💪</p>`);
-  melodia([[392,.25],[330,.25],[262,.5]]); setTimeout(()=>voz([`¡${INDEX.persona||""}! Llevas una semana sin terminar ningún tema.`,"¡Estás vaga! ¡Empieza ya!"],1,1.1),900);
+  melodia([[392,.25],[330,.25],[262,.5]]); setTimeout(()=>voz([`${INDEX.persona?"¡"+INDEX.persona+"! ":""}Llevas una semana sin terminar ningún tema.`,"¡Estás vaga! ¡Empieza ya!"],1,1.1),900);
   noti("¡Estás vaga! ¡Empieza ya!","Llevas una semana sin terminar ningún tema."); return true;
 }
 function veinte(force){
