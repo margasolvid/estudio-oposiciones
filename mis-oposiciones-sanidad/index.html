@@ -176,7 +176,7 @@ function save(){ clearTimeout(_t); _t=setTimeout(()=>{ try{ localStorage.setItem
 function saveCustom(){ try{ localStorage.setItem(KEYC, JSON.stringify(CUSTOM)); return true; }catch(e){ toast("⚠️ No cabe: quita apuntes muy largos"); return false; } }
 window.addEventListener("pagehide", ()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} });
 document.documentElement.style.setProperty("--z", S.z);
-function marcar(k, ok){ const r=S.q[k]||[0,0,0,0]; ok?r[0]++:r[1]++; r[2]=Date.now(); r[3]=ok?1:0; S.q[k]=r; save(); }
+function marcar(k, ok){ const r=S.q[k]||[0,0,0,0]; ok?r[0]++:r[1]++; r[2]=Date.now(); r[3]=ok?1:0; S.q[k]=r; if(INDEX.avisos){ const a=AV(), d=hoyISO(); a.dias[d]=(a.dias[d]||0)+1; } save(); }
 function stats(qs){ let h=0,ok=0; for(const q of qs){ const r=S.q[q.k]; if(r){ h++; if(r[3]) ok++; } } return {n:qs.length,h,ok}; }
 const falladas = qs => qs.filter(q=>{ const r=S.q[q.k]; return r && !r[3]; });
 
@@ -295,7 +295,7 @@ const RUTAS=[
   [/^#\/c\/([^/]+)\/memo(?:\/([^/]+))?$/, vMemo,"home"], [/^#\/c\/([^/]+)\/sup$/, vSup,"home"], [/^#\/c\/([^/]+)\/ajustes$/, vAjustes,"home"],
   [/^#\/banco$/, vBanco,"banco"], [/^#\/banco\/examenes$/, vExamenes,"banco"], [/^#\/banco\/top$/, vTop,"banco"],
   [/^#\/banco\/leyes$/, vLeyes,"banco"], [/^#\/ley\/([^/]+)$/, vLeyGlobal,"banco"],
-  [/^#\/hist$/, vHist,"hist"], [/^#\/nuevo(?:\/([^/]+))?$/, vNuevo,"home"], [/^#\/mas$/, vMas,"mas"], [/^#\/test$/, vTest,""],
+  [/^#\/avisos$/, vAvisos,"avisos"], [/^#\/hist$/, vHist,"hist"], [/^#\/nuevo(?:\/([^/]+))?$/, vNuevo,"home"], [/^#\/mas$/, vMas,"mas"], [/^#\/test$/, vTest,""],
 ];
 async function ruta(){
   const h=location.hash||"#/"; const id=++RID;
@@ -327,10 +327,11 @@ function tarjetaConv(m){
     <div class="acts"><a class="btn big t-${m.color}" href="#/c/${enc(m.id)}">📖 Estudiar</a>
       ${m.siempre?"":`<button class="btn big" style="color:var(--ink)" data-pres="${esc(m.id)}">✔ Ya me presenté</button>`}</div></div>`;
 }
-function vInicio(){
+async function vInicio(){
   const all=todas(); const act=all.filter(m=>!m.siempre && !cfg(m.id).arch), siempre=all.filter(m=>m.siempre);
   after(()=>APP().querySelectorAll("[data-pres]").forEach(b=>b.onclick=()=>presentado(b.dataset.pres)));
-  return `<h1>¡Hola! 🌸</h1><p class="sub">Elige qué quieres estudiar hoy.</p>
+  return `<h1>¡Hola${INDEX.persona?", "+esc(INDEX.persona):""}! 🌸</h1><p class="sub">Elige qué quieres estudiar hoy.</p>
+  ${INDEX.avisos?await avisoInicio():""}
   <h2>Mis convocatorias</h2>
   ${act.length? act.map(tarjetaConv).join("") : `<div class="card empty">No tienes convocatorias activas. Añade una abajo 👇</div>`}
   ${siempre.length?`<h2>📌 Para todas las convocatorias</h2>${siempre.map(tarjetaConv).join("")}`:""}
@@ -384,13 +385,14 @@ async function vConv(id){
     <button class="tile c-rosa" id="bfal"><span class="ic">❌</span><span>Mis falladas<br><span class="tn">${fmtN(fall.length)} para repasar</span></span></button>
     ${M.memo.length?`<a class="tile c-limon" href="#/c/${enc(id)}/memo"><span class="ic">💡</span><span>Memotecnias<br><span class="tn">${fmtN(M.memo.length)} reglas</span></span></a>`:""}
     ${M.sup.length?`<a class="tile c-salvia" href="#/c/${enc(id)}/sup"><span class="ic">🧩</span><span>Supuestos<br><span class="tn">${M.sup.length} casos</span></span></a>`:""}
+    ${INDEX.avisos?`<a class="tile c-lila" href="#/avisos"><span class="ic">🧠</span><span>Curva del olvido<br><span class="tn">${curvaToca(id,M)} para repasar hoy · 🔔 avisos</span></span></a>`:""}
     <a class="tile" href="#/c/${enc(id)}/ajustes"><span class="ic">⚙️</span><span>Ajustes<br><span class="tn">fecha y examen${m.def?", temario":""}</span></span></a>
   </div>
   ${sims.length?`<div class="card"><b>Tus últimos exámenes tipo:</b><div class="chips" style="margin-bottom:0">${sims.map(s=>`<span class="pill" style="background:var(--${s.nota>=(e.aprob||5)?"ok":"ko"})">${fFecha(s.f)} · ${nota2(s.nota)}</span>`).join("")}</div></div>`:""}
   <h2>Temas</h2>
   <div class="list">${M.temas.map(t=>{ const s=stats(M.porTema[t.id]||[]);
     return `<a class="it" href="#/c/${enc(id)}/t/${enc(t.id)}">
-      <div class="tx"><div class="tt">${esc(t.t)}</div><div class="small">${fmtN(s.h)} / ${fmtN(s.n)} hechas${s.h?` · ${pct(s)}% bien`:""}</div>
+      <div class="tx"><div class="tt">${esc(t.t)}</div><div class="small">${fmtN(s.h)} / ${fmtN(s.n)} hechas${s.h?` · ${pct(s)}% bien`:""}${INDEX.avisos?" · "+semaforo(estadoTema(id,M,t.id)):""}</div>
       <div class="bar"><i style="width:${s.n?s.h*100/s.n:0}%"></i></div></div><span class="ar">›</span></a>`; }).join("")}</div>`;
 }
 async function vTema(id, tid){
@@ -405,6 +407,7 @@ async function vTema(id, tid){
   const soloLeer=Object.values(M.laws).some(l=>l.ap && (l.temas||[]).includes(tid));
   const hayLeer=t.ap || t.rg || Object.values(M.laws).some(l=>(l.temas||[]).includes(tid));
   return cab(m, t.t, "#/c/"+enc(id)) + `
+  ${INDEX.avisos?curvaTema(id,M,tid):""}
   ${qs.length?`<div class="card"><b>${fmtN(s.h)}</b> de ${fmtN(s.n)} hechas · <b>${pct(s)}%</b> bien<div class="bar"><i style="width:${s.n?s.h*100/s.n:0}%"></i></div></div>`:""}
   <div class="tiles">
     ${hayLeer?`<a class="tile c-${m.color}" href="#/c/${enc(id)}/leer/${enc(tid)}"><span class="ic">📖</span><span>Leer el tema<br><span class="tn">${t.ap||soloLeer?"apuntes":""}${t.ap&&!soloLeer?" y ley marcada":soloLeer?"":"ley marcada"}</span></span></a>`:""}
@@ -642,7 +645,7 @@ async function vBanco(){
   <div class="card"><b>${fmtN(st.h)}</b> hechas · <b>${pct(st)}%</b> bien la última vez<div class="bar"><i style="width:${st.n?st.h*100/st.n:0}%"></i></div></div>
   <div class="card"><h2 style="margin-top:0">🎲 Test a tu medida</h2>
     ${(INDEX.origenes||[]).length?`<label class="f">De dónde</label><div class="chips">${INDEX.origenes.map(([v,t])=>ch("o",v,t)).join("")}</div>`:""}
-    <label class="f">Grupo</label><div class="chips">${ch("g","","Todos")}${(INDEX.grupos||[]).map(g=>ch("g",g,g)).join("")}</div>
+    ${(INDEX.grupos||[]).length?`<label class="f">Grupo</label><div class="chips">${ch("g","","Todos")}${INDEX.grupos.map(g=>ch("g",g,g)).join("")}</div>`:""}
     ${INDEX.idiomas?`<label class="f">Idioma</label><div class="chips">${ch("v","","Los dos")}${ch("v","es","Castellano")}${ch("v","va","Valencià")}</div>`:""}
     <label class="f">Ley</label><select class="in" id="fl"><option value="">Todas las leyes</option>${leyes.map(l=>`<option value="${esc(l.k)}"${FB.l===l.k?" selected":""}>${esc(l.s)} · ${esc(l.n)}</option>`).join("")}</select>
     <label class="f">Cuántas</label><div class="chips">${["10","20","40","60","100"].map(n=>ch("n",n,n)).join("")}</div>
@@ -813,6 +816,171 @@ function vMas(){
     <p>${INDEX.mods.map(m=>`${m.icono} <b>${esc(m.nombre)}</b> · ${esc(m.puesto)}`).join("<br>")}</p>
     <p>📚 Banco general: ${fmtN(INDEX.nbanco)} preguntas de exámenes reales · 📜 ${INDEX.leyes.length} leyes</p>
     <p class="small">Versión del ${esc(INDEX.hecho)}. Funciona sin internet: es un solo archivo.</p></div>`;
+}
+
+/* ============================== 🔔 avisos de las 20:00 y 🧠 curva del olvido (solo si INDEX.avisos) ==============================
+   S.av = {on, desde, cel:[5,10], visto, vaga, dias:{"2026-12-09":n}, curva:{conv:{T1:{est,rev:[],niv}}}}
+   Un tema cuenta como terminado con 20 preguntas contestadas (o todas si tiene menos) o si se marca «Lo he estudiado hoy».
+   Repaso: 😟 mal cada 7 días · 😐 regular cada 15 · 😊 bien cada 21. */
+const IV={m:7,r:15,b:21}, NIV={b:"😊 Bien",r:"😐 Regular",m:"😟 Mal"};
+const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parseD=s=>{ const [y,m,d]=String(s).split("-").map(Number); return new Date(y,(m||1)-1,d||1); };
+const dias=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const fCorta=s=>s?parseD(s).toLocaleDateString("es-ES",{day:"numeric",month:"short"}):"—";
+function AV(){ S.av=S.av||{}; const a=S.av; if(a.on===undefined) a.on=true; a.desde=a.desde||hoyISO(); a.cel=a.cel||[]; a.dias=a.dias||{}; a.curva=a.curva||{}; return a; }
+const CV=(id,tid)=>{ const c=AV().curva; c[id]=c[id]||{}; return c[id][tid]=c[id][tid]||{}; };
+function estadoTema(id,M,tid){
+  const c=(AV().curva[id]||{})[tid]||{}; const qs=M.porTema[tid]||[]; let h=0,ok=0,first=0;
+  for(const q of qs){ const r=S.q[q.k]; if(!r) continue; h++; if(r[3]) ok++; if(r[2]&&(!first||r[2]<first)) first=r[2]; }
+  let est=c.est||null;
+  if(!est && first && (h>=20 || (qs.length && h>=qs.length))) est=isoD(new Date(first));
+  if(!est) return {tid,c,h,ok,n:qs.length,est:null};
+  const ult=(c.rev&&c.rev.length)?c.rev[c.rev.length-1]:est;
+  const prox=isoD(new Date(parseD(ult).getTime()+IV[c.niv||"r"]*864e5));
+  return {tid,c,h,ok,n:qs.length,est,ult,prox,falta:dias(hoyISO(),prox)};
+}
+function semaforo(e){
+  if(!e.est) return "⚪ sin empezar";
+  if(e.falta<=0) return `<b style="color:var(--ko-i)">🔴 toca repasar${e.falta<0?" (hace "+(-e.falta)+" días)":" hoy"}</b>`;
+  if(e.falta<=3) return `<b style="color:var(--limon-i)">🟡 repaso en ${e.falta} día${e.falta>1?"s":""}</b>`;
+  return `<span style="color:var(--ok-i)">🟢 repaso en ${e.falta} días</span>`;
+}
+const modsAviso=()=>todas().filter(m=>!m.siempre && !cfg(m.id).arch && !m.def);
+async function resumenAv(){
+  const out=[]; for(const m of modsAviso()){ const M=await cargar(m); out.push({m,M,L:M.temas.map(t=>estadoTema(m.id,M,t.id))}); } return out;
+}
+const curvaToca=(id,M)=>M.temas.map(t=>estadoTema(id,M,t.id)).filter(e=>e.est&&e.falta<=0).length;
+function txtHoy(){ const n=AV().dias[hoyISO()]||0; return n?`✅ Hoy llevas ${n} pregunta${n>1?"s":""}. ¡Muy bien!`:"❌ Hoy todavía no has hecho nada."; }
+function semanaAv(R){
+  const f=R.flatMap(x=>x.L.filter(e=>e.est).map(e=>e.est)).sort(), ult=f[f.length-1]||null;
+  const ref=[ult,AV().desde].filter(Boolean).filter(x=>x<=hoyISO()).sort().pop()||hoyISO();
+  return {n:f.length, ult, sin:dias(ref,hoyISO())};
+}
+function siete(){ let s=""; for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=isoD(d), n=AV().dias[k]||0;
+  s+=`<span class="dia ${n?"si":"no"}" title="${fFecha(k)}: ${n} preguntas">${d.toLocaleDateString("es-ES",{weekday:"short"}).slice(0,2)}<b>${n?"✔":"✘"}</b></span>`; } return `<div class="dias">${s}</div>`; }
+async function avisoInicio(){
+  const R=await resumenAv(); const toca=R.reduce((s,x)=>s+x.L.filter(e=>e.est&&e.falta<=0).length,0); const a=AV();
+  return `<a class="card c-lila" href="#/avisos" style="display:block;text-decoration:none;color:inherit">
+    <b>🔔 ${a.on?"Aviso de las 20:00 activado":"Aviso de las 20:00 desactivado"}</b> · ${txtHoy()}
+    ${siete()}<b>🧠 Curva del olvido:</b> ${toca?`<b style="color:var(--ko-i)">${toca} tema${toca>1?"s":""} toca${toca>1?"n":""} repasar hoy</b>`:"hoy no te toca repasar ningún tema"} ›</a>`;
+}
+function curvaTema(id,M,tid){
+  const e=estadoTema(id,M,tid); const niv=e.c.niv||"";
+  return `<div class="card c-lila"><b>🧠 Curva del olvido:</b> ${semaforo(e)}${e.est?`<div class="small">Estudiado ${fCorta(e.est)} · último repaso ${fCorta(e.ult)} · próximo ${fCorta(e.prox)}</div>`:`<div class="small">Cuenta como estudiado con 20 preguntas hechas o si lo marcas.</div>`}
+    <div class="chips" style="margin:.5rem 0 0">${e.est?`<button class="chip" data-cv="rev|${esc(id)}|${esc(tid)}">✔ Lo he repasado hoy</button>`:`<button class="chip" data-cv="est|${esc(id)}|${esc(tid)}">✔ Lo he estudiado hoy</button>`}
+    ${["b","r","m"].map(v=>`<button class="chip${niv===v?" on":""}" data-cv="niv|${esc(id)}|${esc(tid)}|${v}" title="Repasar cada ${IV[v]} días">${NIV[v]}</button>`).join("")}</div></div>`;
+}
+async function vAvisos(){
+  const a=AV(), R=await resumenAv(), s=semanaAv(R), falta=5-(s.n%5), total=R.reduce((t,x)=>t+x.L.length,0);
+  const perm=("Notification" in window)?Notification.permission:"no";
+  after(()=>{ const b=APP();
+    b.querySelectorAll("[data-on]").forEach(x=>x.onclick=()=>{ a.on=x.dataset.on==="1"; if(a.on) a.desde=hoyISO(); save(); repinta(); });
+    const p=b.querySelector("#avperm"); if(p) p.onclick=()=>{ try{ Notification.requestPermission().then(()=>repinta()); }catch(e){} };
+    b.querySelector("#avics").onclick=ics; b.querySelector("#av20").onclick=()=>veinte(true);
+    b.querySelector("#avcel").onclick=()=>celebrar(true,s.n); b.querySelector("#avvag").onclick=()=>vaga(true,s);
+  });
+  return `<h1>🔔 Avisos y 🧠 curva del olvido</h1><p class="sub">Para que no se te olvide estudiar… ni lo que ya has estudiado.</p>
+  <div class="card"><h2 style="margin-top:0">🔔 Aviso diario de las 20:00</h2>
+    <div class="chips"><button class="chip${a.on?" on":""}" data-on="1">Activado</button><button class="chip${a.on?"":" on"}" data-on="0">Desactivado</button></div>
+    <div class="fb ${(a.dias[hoyISO()]||0)?"ok":"ko"}" style="margin:0 0 10px"><div class="h">${txtHoy()}</div></div>
+    <b>Últimos 7 días</b>${siete()}
+    <p>Cada día a las 20:00, con la app abierta (o al abrirla después), te digo si ese día has hecho algo. Si lo pones en el calendario del móvil, te suena aunque no tengas la app abierta.</p>
+    <div class="row">${perm==="default"?`<button class="btn" id="avperm">🔔 Permitir avisos del navegador</button>`:""}<button class="btn ok" id="avics">📲 Poner el aviso en el calendario del móvil</button></div></div>
+  <div class="card"><h2 style="margin-top:0">🎉 Temas terminados: ${s.n} de ${total}</h2>
+    <p>${s.n&&s.n>=total?"¡Todos! 🌟":`Cada 5 temas terminados suena la canción «¡Ahí está tu futuro!». Te falta${falta>1?"n":""} <b>${falta}</b> para la próxima.`}</p>
+    <p>${s.sin>=7?`<b style="color:var(--ko-i)">😤 Llevas ${s.sin} días sin terminar ningún tema.</b>`:`Días sin terminar un tema: <b>${s.sin}</b>. Si llegas a 7, te digo «¡Estás vaga! ¡Empieza ya!».`}</p>
+    <div class="row"><button class="btn blanco" id="av20">Probar el aviso de las 20:00</button><button class="btn blanco" id="avcel">Probar la canción 🎉</button><button class="btn blanco" id="avvag">Probar «¡estás vaga!»</button></div></div>
+  ${R.map(({m,M,L})=>`<h2>🧠 Curva del olvido · ${esc(m.nombre)}</h2>
+    <p class="small">Lo que estudias se olvida si no lo repasas. Cada tema te dice cuándo toca repasarlo: si lo llevas 😟 mal, a los 7 días; 😐 regular, a los 15; 😊 bien, a los 21. Cuando lo repases, toca «✔ Repasado hoy».</p>
+    <div class="list" id="curva">${L.slice().sort((x,y)=>(x.est?x.falta:999)-(y.est?y.falta:999)).map(e=>{ const t=M.temas.find(x=>x.id===e.tid); const niv=e.c.niv||"";
+      return `<div class="it" style="display:block;cursor:default"><a class="tt" style="color:inherit;text-decoration:none" href="#/c/${enc(m.id)}/t/${enc(e.tid)}">${esc(t.t)} ›</a>
+        <div class="small">${semaforo(e)}${e.est?` · estudiado ${fCorta(e.est)} · próximo repaso ${fCorta(e.prox)}`:""} · ${fmtN(e.h)} de ${fmtN(e.n)} hechas${e.h?` · ${Math.round(e.ok*100/e.h)}% bien`:""}</div>
+        <div class="chips" style="margin:.4rem 0 0">${e.est?`<button class="chip" data-cv="rev|${esc(m.id)}|${esc(e.tid)}">✔ Repasado hoy</button>`:`<button class="chip" data-cv="est|${esc(m.id)}|${esc(e.tid)}">✔ Estudiado hoy</button>`}
+        ${["b","r","m"].map(v=>`<button class="chip${niv===v?" on":""}" data-cv="niv|${esc(m.id)}|${esc(e.tid)}|${v}">${NIV[v]}</button>`).join("")}
+        ${e.c.est||(e.c.rev||[]).length?`<button class="chip" data-cv="undo|${esc(m.id)}|${esc(e.tid)}">↩ Deshacer</button>`:""}</div></div>`; }).join("")}</div>`).join("")}`;
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest("[data-cv]"); if(!b) return; const [acc,id,tid,v]=b.dataset.cv.split("|"); const c=CV(id,tid);
+  if(acc==="est"){ c.est=hoyISO(); toast("¡Tema estudiado! Te aviso cuando toque repasarlo 🧠"); }
+  else if(acc==="rev"){ if(!c.est){ const M=_mod[id]; const x=M&&estadoTema(id,M,tid); c.est=(x&&x.est)||hoyISO(); } c.rev=(c.rev||[]).filter(d=>d!==hoyISO()).concat(hoyISO()); toast("Repaso apuntado ✔"); }
+  else if(acc==="niv"){ c.niv=v; toast(`Lo repasarás cada ${IV[v]} días`); }
+  else if(acc==="undo"){ if(c.rev&&c.rev.length) c.rev.pop(); else delete c.est; }
+  save(); repinta(); setTimeout(()=>comprobar(),300);
+});
+/* ---- sonido, voz y ventanas ---- */
+let AC=null;
+function nota(f,t0,d){ const o=AC.createOscillator(), g=AC.createGain(); o.type="triangle"; o.frequency.value=f; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(.22,t0+.02); g.gain.exponentialRampToValueAtTime(.001,t0+d); o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0+d+.05); }
+function melodia(M){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); let t=AC.currentTime+.05; for(const [f,d] of M){ if(f) nota(f,t,d*.95); t+=d; } return t-AC.currentTime; }catch(e){ return 0; } }
+function voz(frases,rate,pitch){ try{ const s=window.speechSynthesis; if(!s) return; s.cancel(); const V=s.getVoices(); const v=V.find(x=>/^es[-_]ES/i.test(x.lang))||V.find(x=>/^es/i.test(x.lang));
+  for(const f of frases){ const u=new SpeechSynthesisUtterance(f); u.lang="es-ES"; if(v) u.voice=v; u.rate=rate||1; u.pitch=pitch||1.2; s.speak(u); } }catch(e){} }
+const C5=523.25,D5=587.33,E5=659.25,F5=698.46,G5=783.99,A5=880,B5=987.77,C6=1046.5;
+const FELIZ=[[G5,.18],[G5,.18],[C6,.36],[B5,.18],[A5,.18],[G5,.36],[E5,.18],[F5,.18],[G5,.36],[0,.12],[A5,.18],[G5,.18],[F5,.18],[E5,.18],[D5,.36],[G5,.18],[C6,.7]];
+const NOM=INDEX.persona?", "+INDEX.persona:"";
+function noti(t,b){ try{ if("Notification" in window && Notification.permission==="granted") new Notification(t,{body:b}); }catch(e){} }
+function ventana(html,fiesta){
+  const m=modal(`<div style="text-align:center">${html}<div class="row" style="margin-top:16px"><a class="btn" href="#/avisos" data-cerrar>🧠 Ver mis temas</a><button class="btn blanco" data-cerrar>Cerrar</button></div></div>`);
+  if(fiesta) for(let i=0;i<60;i++){ const c=document.createElement("i"); c.className="confeti"; c.textContent=["🎉","🎊","⭐","💊","🌟"][i%5]; c.style.left=Math.random()*100+"%"; c.style.animationDelay=(Math.random()*1.5)+"s"; m.appendChild(c); }
+}
+function celebrar(force,n){
+  const a=AV(); const hito=Math.floor((n||0)/5)*5;
+  if(!force && (!hito || a.cel.includes(hito))) return false;
+  if(!force){ a.cel.push(hito); save(); }
+  const k=force?Math.max(5,hito):hito;
+  ventana(`<div style="font-size:3.5rem">🎉</div><h2>¡Felicidades${esc(NOM)}!</h2><p>Ya llevas <b>${k} temas</b> terminados.</p><p style="font-size:1.3rem"><b>¡Ahí está tu futuro!</b> 🌟</p>`,1);
+  const dur=melodia(FELIZ); setTimeout(()=>voz([`¡Felicidades${NOM}!`,`Ya llevas ${k} temas.`,"¡Ahí está tu futuro!"],.95,1.35),dur*1000+150); setTimeout(()=>melodia(FELIZ),dur*1000+5200);
+  return true;
+}
+function vaga(force,s){
+  const a=AV(); if(!force && (!a.on || s.sin<7 || a.vaga===hoyISO())) return false;
+  if(!force){ a.vaga=hoyISO(); save(); }
+  ventana(`<div style="font-size:3.5rem">😤</div><h2>¡Estás vaga! ¡Empieza ya!</h2><p>${s.ult?`Tu último tema terminado fue hace <b>${dias(s.ult,hoyISO())} días</b>.`:`Llevas <b>${Math.max(7,s.sin)} días</b> y aún no has terminado ningún tema.`}</p><p>Hoy haz aunque sea un tema. 💪</p>`);
+  melodia([[392,.25],[330,.25],[262,.5]]); setTimeout(()=>voz([`¡${INDEX.persona||""}! Llevas una semana sin terminar ningún tema.`,"¡Estás vaga! ¡Empieza ya!"],1,1.1),900);
+  noti("¡Estás vaga! ¡Empieza ya!","Llevas una semana sin terminar ningún tema."); return true;
+}
+function veinte(force){
+  const a=AV(); if(!force && (!a.on || new Date().getHours()<20 || a.visto===hoyISO())) return false;
+  if(!force){ a.visto=hoyISO(); save(); }
+  const n=a.dias[hoyISO()]||0;
+  ventana(`<div style="font-size:3.5rem">${n?"👏":"🔔"}</div><h2>Aviso de las 20:00</h2><p style="font-size:1.15rem">${txtHoy()}</p>${n?"":"<p>Aún estás a tiempo: haz aunque sean 20 preguntas. 💪</p>"}`);
+  if(!n) melodia([[523,.2],[659,.2],[523,.3]]);
+  noti("Aviso de las 20:00",txtHoy()); return true;
+}
+let _cmp=0;
+async function comprobar(){
+  if(_cmp || document.querySelector(".modal") || location.hash.startsWith("#/test")) return; _cmp=1;
+  try{ const R=await resumenAv(), s=semanaAv(R); if(!celebrar(false,s.n) && !vaga(false,s)) veinte(false); }catch(e){ console.error(e); }
+  _cmp=0;
+}
+function ics(){
+  const url=location.href.split("#")[0]+"#/avisos", st=isoD(new Date()).replace(/-/g,"")+"T200000";
+  const s=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//estudio//avisos//ES","BEGIN:VEVENT","UID:aviso20-"+Date.now()+"@estudio","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",
+    "DTSTART:"+st,"DURATION:PT15M","RRULE:FREQ=DAILY","SUMMARY:📚 ¿Has estudiado hoy? "+INDEX.titulo,"DESCRIPTION:Abre la app y mira si hoy has hecho algo: "+url,"URL:"+url,
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:¿Has estudiado hoy?","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const A=document.createElement("a"); A.href=URL.createObjectURL(new Blob([s],{type:"text/calendar"})); A.download="aviso_estudio_20h.ics"; document.body.appendChild(A); A.click(); setTimeout(()=>A.remove(),500);
+  toast("Abre el archivo descargado y acepta: te sonará cada día a las 20:00");
+}
+/* lo que llevaba en la app anterior (misma web): se trae una sola vez */
+function importarAntigua(){
+  const I=INDEX.importar; if(!I || S.imp) return; S.imp=1;
+  let d=null; try{ d=JSON.parse(localStorage.getItem(I.key)||"null"); }catch(e){}
+  if(!d || !d.answers){ save(); return; }
+  let n=0; const a=AV();
+  for(const [id,v] of Object.entries(d.answers)){ if(!v) continue; const k=I.pref+id; if(S.q[k]) continue; const ok=v.ok?1:0;
+    S.q[k]=[ok,1-ok,v.t||Date.now(),ok]; n++; if(v.t){ const dd=isoD(new Date(v.t)); a.dias[dd]=(a.dias[dd]||0)+1; } }
+  if(d.curva){ a.curva[I.conv]=Object.assign({}, d.curva, a.curva[I.conv]||{}); }
+  const P=d.plan; if(P && P.done) for(const [k,v] of Object.entries(P.done)) if(k.startsWith("temaq:")){ const c=CV(I.conv,k.slice(6)); const f=isoD(new Date(typeof v==="number"?v:Date.now())); if(!c.est || f<c.est) c.est=f; }
+  if(d.aviso){ if(d.aviso.on===false) a.on=false; a.cel=[...new Set([...(a.cel||[]),...(d.aviso.cel||[])])]; }
+  save(); if(n) setTimeout(()=>toast(`He traído lo que llevabas en la app anterior: ${fmtN(n)} preguntas ✔`),1200);
+}
+if(INDEX.avisos){
+  const st=document.createElement("style"); st.textContent=`.dias{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+  .dia{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;padding:4px 6px;border-radius:14px;font-size:.8rem;font-weight:800}
+  .dia.si{background:var(--ok);color:var(--ok-i)} .dia.no{background:var(--ko);color:var(--ko-i)} .dia b{font-size:1.1rem}
+  .confeti{position:absolute;top:-40px;font-style:normal;font-size:1.6rem;animation:caer 3.2s linear forwards;pointer-events:none}
+  @keyframes caer{to{transform:translateY(110vh) rotate(540deg)}} .modal{overflow:hidden}`; document.head.appendChild(st);
+  const t=document.createElement("a"); t.href="#/avisos"; t.dataset.t="avisos"; t.innerHTML="<span>🔔</span>Avisos"; $("#tab").insertBefore(t, $('#tab a[data-t="hist"]'));
+  importarAntigua(); AV();
+  window.addEventListener("load",()=>setTimeout(comprobar,2500)); setInterval(comprobar,60000);
 }
 
 ruta();
