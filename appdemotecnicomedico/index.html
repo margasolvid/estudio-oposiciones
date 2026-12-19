@@ -382,7 +382,7 @@ async function vConv(id){
     <button class="tile c-${m.color}" id="bex"><span class="ic">⏱</span><span>Examen tipo<br><span class="tn">${e.n} preguntas · ${e.min} min</span></span></button>
     <button class="tile c-cielo" id="bmix"><span class="ic">🎲</span><span>Test variado<br><span class="tn">de todos los temas</span></span></button>
     <button class="tile c-rosa" id="bfal"><span class="ic">❌</span><span>Mis falladas<br><span class="tn">${fmtN(fall.length)} para repasar</span></span></button>
-    ${M.memo.length?`<a class="tile c-limon" href="#/c/${enc(id)}/memo"><span class="ic">💡</span><span>Memotecnias<br><span class="tn">${fmtN(M.memo.length)} reglas</span></span></a>`:""}
+    ${M.memo.length?`<a class="tile c-limon" href="#/c/${enc(id)}/memo"><span class="ic">💡</span><span>Mnemotécnicas<br><span class="tn">${fmtN(M.memo.length)} reglas</span></span></a>`:""}
     ${M.sup.length?`<a class="tile c-salvia" href="#/c/${enc(id)}/sup"><span class="ic">🧩</span><span>Supuestos<br><span class="tn">${M.sup.length} casos</span></span></a>`:""}
     ${INDEX.avisos?`<a class="tile c-lila" href="#/avisos/${enc(id)}"><span class="ic">🔔</span><span>Avisos y curva del olvido<br><span class="tn">🧠 ${curvaToca(id,M)} para repasar hoy</span></span></a>`:""}
     ${INDEX.ia&&iaDe(M).length?`<a class="tile c-lavanda" href="#/c/${enc(id)}/ia"><span class="ic">🤖</span><span>Preguntas hechas con IA<br><span class="tn">${fmtN(iaDe(M).length)} preguntas</span></span></a>`:""}
@@ -414,7 +414,7 @@ async function vTema(id, tid){
     ${qs.length?`<button class="tile c-cielo" id="t1"><span class="ic">✏️</span><span>Practicar<br><span class="tn">${fmtN(qs.length)} preguntas</span></span></button>
     <button class="tile c-menta" id="t2"><span class="ic">🆕</span><span>Las que no he hecho<br><span class="tn">${fmtN(nuevas.length)}</span></span></button>
     <button class="tile c-rosa" id="t3"><span class="ic">❌</span><span>Mis falladas<br><span class="tn">${fmtN(fall.length)}</span></span></button>`:""}
-    ${nm?`<a class="tile c-limon" href="#/c/${enc(id)}/memo/${enc(tid)}"><span class="ic">💡</span><span>Memotecnias<br><span class="tn">${nm} reglas</span></span></a>`:""}
+    ${nm?`<a class="tile c-limon" href="#/c/${enc(id)}/memo/${enc(tid)}"><span class="ic">💡</span><span>Mnemotécnicas<br><span class="tn">${nm} reglas</span></span></a>`:""}
   </div>`;
 }
 
@@ -491,8 +491,8 @@ async function vMemo(id, tid){
   const tn=t=>{ const x=M.temas.find(y=>y.id===t); return x?x.t:""; };
   after(()=>{ const i=APP().querySelector("#mb"); i.oninput=()=>{ const v=i.value.toLowerCase(); APP().querySelectorAll(".mm").forEach(d=>d.style.display=d.textContent.toLowerCase().includes(v)?"":"none"); };
     APP().querySelectorAll("[data-law][data-id]").forEach(x=>x.onclick=()=>verArticulo(M,x.dataset.law,x.dataset.id)); });
-  return cab(m, "💡 Memotecnias"+(tid?" · "+tn(tid):"")) + `<input class="in" id="mb" placeholder="🔎 Buscar una palabra" style="margin-bottom:14px">
-    ${lista.length? lista.map(x=>`<div class="mm card">${!tid&&x.t?`<div class="small">${esc(tn(x.t))}</div>`:""}<button class="chiplink" data-law="${esc(x.l)}" data-id="${esc(x.r)}">${esc((M.laws[x.l]||{}).s||x.l)} art. ${esc(x.r)}</button>${memoHtml(x)}</div>`).join("") : `<div class="card empty">Aquí no hay memotecnias.</div>`}`;
+  return cab(m, "💡 Mnemotécnicas"+(tid?" · "+tn(tid):"")) + `<input class="in" id="mb" placeholder="🔎 Buscar una palabra" style="margin-bottom:14px">
+    ${lista.length? lista.map(x=>`<div class="mm card">${!tid&&x.t?`<div class="small">${esc(tn(x.t))}</div>`:""}<button class="chiplink" data-law="${esc(x.l)}" data-id="${esc(x.r)}">${esc((M.laws[x.l]||{}).s||x.l)} art. ${esc(x.r)}</button>${memoHtml(x)}</div>`).join("") : `<div class="card empty">Aquí no hay mnemotécnicas.</div>`}`;
 }
 async function vSup(id){
   const m=meta(id); const M=await cargar(m);
